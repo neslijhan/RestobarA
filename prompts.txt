@@ -1,0 +1,50 @@
+Turn what we just did into a skill
+
+Use when: you just finished something you'll want to do again.
+
+Look back at what we just did in this session and turn it into a reusable skill.
+Write it as .claude/skills/[name]/SKILL.md with the steps, what it needs from me, the mistakes we made and how to avoid them, and what "done" looks like.
+Test it in a fresh subagent on a new example, fix whatever the subagent got confused by, and show me how to trigger it.
+
+
+///
+Rules that can't be broken
+
+Use when: you keep telling Claude "never do X" and it eventually does X.
+
+These rules have to hold every time, not most of the time: [never read .env / never push to main / always run the formatter / never touch the migrations folder].
+Set each one up as a hook or permission deny rule instead of an instruction in CLAUDE.md.
+Then try to break each rule yourself and show me it gets blocked.
+Remove those rules from CLAUDE.md once they're enforced.
+
+/// 
+
+Self-improving CLAUDE.md
+
+Use when: at the end of a long session.
+
+Before we end this session, look back at everything that went wrong or took longer than it should have: commands that failed, wrong guesses about the project, things I had to correct you on.
+For each one, decide if a single line in CLAUDE.md would have prevented it.
+Show me the lines you'd add and anything in CLAUDE.md that's now outdated, then update it when I approve.
+
+///
+Morning briefing that runs itself
+
+Use when: you check the same things every morning.
+
+Set up a scheduled task that runs every weekday at [8am] and checks: [site uptime / new signups / failed payments / open GitHub issues / errors in the logs].
+It can't ask me questions, so define what's normal and what counts as a problem for each one.
+Write the results to [file / Slack / email draft] with problems at the top and "all clear" on one line if nothing's wrong.
+Run it once now so I can see the output.
+
+///
+
+Session handoff
+
+Use when: you're stopping mid-task and want tomorrow-you (or a fresh session) to pick it straight back up.
+
+I'm stopping for now. Write HANDOFF.md with: the goal, what's done (with proof), what's in progress and its exact state, what's next, open questions, and anything you were about to try.
+Write it so a brand-new session with zero context could continue without asking me anything.
+Next time I'll just say "read HANDOFF.md and continue."
+
+
