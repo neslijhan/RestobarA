@@ -1,4 +1,11 @@
-import { Component, computed, inject, signal } from "@angular/core";
+import {
+  Component,
+  computed,
+  HostListener,
+  inject,
+  signal,
+} from "@angular/core";
+import { NgTemplateOutlet } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { Router } from "@angular/router";
 import { IonContent, IonModal } from "@ionic/angular/standalone";
@@ -16,7 +23,15 @@ import { TableCard } from "./components/table-card";
 import { ProductCard } from "./components/product-card";
 @Component({
   selector: "rb-pos",
-  imports: [IonContent, IonModal, FormsModule, Icon, TableCard, ProductCard],
+  imports: [
+    IonContent,
+    IonModal,
+    FormsModule,
+    NgTemplateOutlet,
+    Icon,
+    TableCard,
+    ProductCard,
+  ],
   templateUrl: "./pos.page.html",
 })
 export class PosPage {
@@ -39,6 +54,26 @@ export class PosPage {
   modalError = signal("");
   dark = signal(false);
   mobileOrder = signal(false);
+  compact = signal(window.innerWidth < 768);
+  recoverable = computed(() =>
+    ["Sin conexión", "Error de carga"].includes(this.data.scenario()),
+  );
+  canDismiss = () => !this.busy() || !this.modal();
+  @HostListener("window:resize")
+  resize() {
+    this.compact.set(window.innerWidth < 768);
+  }
+  review() {
+    this.mobileOrder.set(false);
+    this.show("confirm");
+  }
+  recoverOrder() {
+    if (this.busy()) return;
+    this.loadError.set("");
+    this.data.setScenario("Normal");
+    this.modalError.set("");
+    void this.confirm();
+  }
   opening = signal<Table | null>(null);
   product = signal<Product | null>(null);
   editId?: string;
@@ -146,7 +181,9 @@ export class PosPage {
     try {
       await this.data.load();
     } catch (e) {
-      this.loadError.set((e as Error).message);
+      this.loadError.set(
+        e instanceof Error ? e.message : "No pudimos completar la operación.",
+      );
     } finally {
       this.loading.set(false);
     }
@@ -159,19 +196,28 @@ export class PosPage {
       await action();
       if (success) this.message.set(success);
     } catch (e) {
-      this.modalError.set((e as Error).message);
-      this.message.set((e as Error).message);
+      this.modalError.set(
+        e instanceof Error ? e.message : "No pudimos completar la operación.",
+      );
+      this.message.set(
+        e instanceof Error ? e.message : "No pudimos completar la operación.",
+      );
     } finally {
       this.busy.set(false);
     }
   }
   goTables(mine = false) {
+    if (this.busy()) return;
     this.view.set("tables");
     this.mine.set(mine);
+    this.status.set("Todos");
+    this.zone.set("Todos");
     this.query.set("");
     this.mobileOrder.set(false);
   }
   select(t: Table) {
+    if (this.busy()) return;
+    if (["Limpieza", "Bloqueada"].includes(t.status)) return;
     if (t.status === "Libre") {
       this.opening.set(t);
       this.guests = 2;
@@ -184,6 +230,7 @@ export class PosPage {
     }
   }
   show(name: string) {
+    if (this.busy()) return;
     this.modalError.set("");
     this.modal.set(name);
   }
@@ -191,20 +238,24 @@ export class PosPage {
     if (!this.busy()) this.modal.set("");
   }
   async open() {
+    const table = this.opening();
+    if (!table) return;
     await this.run(async () => {
       await this.data.open(
-        this.opening()!.id,
+        table.id,
         this.guests,
         this.reference,
         this.session.user() || "Carlos",
       );
-      this.selectedId.set(this.opening()!.id);
+      this.selectedId.set(table.id);
       this.view.set("catalog");
+      this.query.set("");
+      this.category.set("Todos");
       this.modal.set("");
     }, "Mesa abierta. ¡A tomar el pedido!");
   }
   choose(p: Product, line?: Line) {
-    if (!p.available) return;
+    if (this.busy() || !p.available) return;
     this.product.set(p);
     this.variant = line?.configuration.split(" · ")[0] || "";
     this.extra = line?.configuration.includes("Extra queso") || false;
@@ -218,10 +269,12 @@ export class PosPage {
     if (p) this.choose(p, l);
   }
   add() {
+    const product = this.product();
+    if (!product) return;
     void this.run(() => {
       this.data.add(
         this.selectedId(),
-        this.product()!,
+        product,
         this.quantity,
         this.variant,
         this.extra,
@@ -234,9 +287,10 @@ export class PosPage {
   change(l: Line, delta: number) {
     void this.run(() => this.data.quantity(this.selectedId(), l.id, delta));
   }
-  confirm() {
-    void this.run(async () => {
-      await this.data.confirm(this.selectedId());
+  async confirm() {
+    const tableId = this.selectedId();
+    await this.run(async () => {
+      await this.data.confirm(tableId);
       this.modal.set("");
       this.mobileOrder.set(false);
       this.view.set("account");

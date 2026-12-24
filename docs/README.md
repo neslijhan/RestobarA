@@ -1,6 +1,8 @@
 # RESTOBAR — documentación UI-First v1.0
 
-Estado: especificación previa a implementación. No contiene código ejecutable.
+Estado: documentación de producto y primera implementación UI del mozo. La aplicación ejecutable está en la raíz del repositorio.
+
+[Informe completo de lo desarrollado](../ENTREGA-DESARROLLO.md) · [Estado de implementación UI](04-implementacion/06-estado-ui.md).
 
 ## Orden de lectura
 1. [Visión y alcance](01-producto/01-vision-alcance.md)

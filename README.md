@@ -48,3 +48,7 @@ La verificación de imports (`check:architecture`) aplica las fronteras principa
 Esta entrega no completa todo el roadmap del producto. Pendientes: edición de comensales/responsable, copias de comanda, división, selector multiempresa/sede, para llevar, delivery, caja, cobros, Backoffice y Super Admin. PrimeNG se incorporará con las tablas administrativas que lo necesiten; no se instala sin consumidor. PWA, Capacitor, backend, autenticación segura, impresión física y pagos están diferidos.
 
 Los SVG documentales se usaron como referencia; el diseño implementado aún necesita revisión del propietario. El contraste y accesibilidad integral no se declaran certificados. Fotografías ilustrativas y tipografía locales: ver `src/assets/images/README.md`.
+
+## Apertura y primer pedido
+
+El flujo valida capacidad, disponibilidad, cantidades y confirmación sin duplicados, conserva el borrador ante fallos simulados y permite volver a la mesa ocupada con su pedido. [Cambios, decisiones y resultados de calidad](docs/reviews/apertura-primer-pedido.md).

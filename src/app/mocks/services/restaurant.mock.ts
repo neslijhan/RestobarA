@@ -2,6 +2,8 @@ import { Injectable, signal } from "@angular/core";
 import {
   Account,
   Product,
+  Line,
+  PrintJob,
   RestaurantPort,
   Scenario,
   Table,
@@ -46,6 +48,29 @@ export class RestaurantMock implements RestaurantPort {
     if (!a) throw new Error("Abre la mesa primero.");
     return a;
   }
+  private ensureIdle(id: string) {
+    if (this.pending.has(id))
+      throw new Error("Espera a que termine la confirmación.");
+  }
+  private editableAccount(id: string) {
+    this.ensureIdle(id);
+    return this.openAccount(id);
+  }
+  private openAccount(id: string) {
+    const account = this.account(id);
+    if (account.status !== "Abierta")
+      throw new Error("Reabre la atención para agregar otra ronda.");
+    return account;
+  }
+  private availableProduct(id: string) {
+    const product = this.products().find((item) => item.id === id);
+    if (!product?.available) throw new Error("Producto no disponible.");
+    return product;
+  }
+  private validateQuantity(quantity: number) {
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 99)
+      throw new Error("La cantidad debe ser un entero entre 1 y 99.");
+  }
   private publish() {
     this.accounts.update((a) => structuredClone(a));
     this.tables.update((t) => structuredClone(t));
@@ -75,18 +100,16 @@ export class RestaurantMock implements RestaurantPort {
   }
   add(
     id: string,
-    p: Product,
+    product: Product,
     quantity: number,
     variant: string,
     extra: boolean,
     note: string,
     editId?: string,
   ) {
-    const a = this.account(id);
-    if (a.status !== "Abierta")
-      throw new Error("Reabre la atención para agregar otra ronda.");
-    if (!p.available || quantity < 1 || !Number.isInteger(quantity))
-      throw new Error("Producto o cantidad no disponible.");
+    const a = this.editableAccount(id);
+    const p = this.availableProduct(product.id);
+    this.validateQuantity(quantity);
     if (p.variants && !p.variants.includes(variant))
       throw new Error("Selecciona el término de la carne.");
     const line = {
@@ -107,10 +130,14 @@ export class RestaurantMock implements RestaurantPort {
     this.publish();
   }
   quantity(id: string, lineId: string, delta: number) {
-    const a = this.account(id);
+    const a = this.editableAccount(id);
     const l = a.draft.find((l) => l.id === lineId);
     if (!l) throw new Error("Los productos enviados requieren autorización.");
-    l.quantity += delta;
+    if (!Number.isInteger(delta)) throw new Error("Cantidad inválida.");
+    const quantity = l.quantity + delta;
+    if (quantity !== 0) this.validateQuantity(quantity);
+    if (delta > 0) this.availableProduct(l.productId);
+    l.quantity = quantity;
     a.draft = a.draft.filter((l) => l.quantity > 0);
     this.publish();
   }
@@ -119,10 +146,9 @@ export class RestaurantMock implements RestaurantPort {
     this.pending.add(id);
     try {
       await this.delay();
-      const a = this.account(id);
-      if (!a.draft.length) return;
+      const a = this.openAccount(id);
+      this.validateDraft(a.draft);
       const lines = structuredClone(a.draft);
-      const stations = [...new Set(lines.map((l) => l.station))];
       a.rounds.push({
         id: crypto.randomUUID(),
         lines,
@@ -130,17 +156,7 @@ export class RestaurantMock implements RestaurantPort {
           hour: "2-digit",
           minute: "2-digit",
         }),
-        jobs: stations.map((station, i) => ({
-          id: crypto.randomUUID(),
-          station,
-          copy: false,
-          status:
-            this.scenario() === "Impresión incierta"
-              ? "Incierta"
-              : this.scenario() === "Impresión parcial" && i === 0
-                ? "Error"
-                : "Enviada (simulada)",
-        })),
+        jobs: this.printJobs(lines),
       });
       a.draft = [];
       a.history.push("Nueva ronda confirmada");
@@ -148,6 +164,28 @@ export class RestaurantMock implements RestaurantPort {
     } finally {
       this.pending.delete(id);
     }
+  }
+  private validateDraft(lines: Line[]) {
+    if (!lines.length) throw new Error("Agrega productos antes de confirmar.");
+    for (const line of lines) {
+      this.availableProduct(line.productId);
+      this.validateQuantity(line.quantity);
+    }
+  }
+  private printJobs(lines: Line[]): PrintJob[] {
+    return [...new Set(lines.map((line) => line.station))].map(
+      (station, i) => ({
+        id: crypto.randomUUID(),
+        station,
+        copy: false,
+        status: this.printStatus(i),
+      }),
+    );
+  }
+  private printStatus(index: number): PrintJob["status"] {
+    if (this.scenario() === "Impresión incierta") return "Incierta";
+    if (this.scenario() === "Impresión parcial" && index === 0) return "Error";
+    return "Enviada (simulada)";
   }
   async retry(id: string, jobId: string) {
     await this.delay();
@@ -160,7 +198,7 @@ export class RestaurantMock implements RestaurantPort {
     this.publish();
   }
   prebill(id: string) {
-    const a = this.account(id);
+    const a = this.editableAccount(id);
     if (a.draft.length)
       throw new Error(
         "Confirma o retira los productos pendientes antes de solicitar la precuenta.",
@@ -179,6 +217,8 @@ export class RestaurantMock implements RestaurantPort {
     this.publish();
   }
   transfer(id: string, target: string, merge: boolean) {
+    this.ensureIdle(id);
+    this.ensureIdle(target);
     const source = this.tables().find((t) => t.id === id)!;
     const dest = this.tables().find((t) => t.id === target);
     if (

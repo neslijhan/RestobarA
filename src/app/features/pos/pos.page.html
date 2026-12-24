@@ -381,7 +381,10 @@
           </button>
         </section>
         } @if(view() === 'catalog'){
-        <aside class="order-panel" [class.mobile-open]="mobileOrder()">
+        <aside class="order-panel">
+          <ng-container *ngTemplateOutlet="orderContent" />
+        </aside>
+        <ng-template #orderContent>
           <div class="section-heading">
             <div>
               <span class="eyebrow">MESA {{table()?.id?.slice(1)}}</span>
@@ -441,7 +444,7 @@
             ><button
               class="primary full"
               [disabled]="!draftCount() || busy()"
-              (click)="show('confirm')"
+              (click)="review()"
             >
               <rb-icon name="print-outline" />Revisar y enviar comanda</button
             ><button
@@ -451,7 +454,17 @@
               Ver cuenta completa · {{money(sentTotal())}}
             </button>
           </div>
-        </aside>
+        </ng-template>
+        <ion-modal
+          aria-label="Pedido actual"
+          [isOpen]="mobileOrder() && compact()"
+          (didDismiss)="mobileOrder.set(false)"
+          ><ng-template
+            ><div class="modal-content">
+              <ng-container
+                *ngTemplateOutlet="orderContent"
+              /></div></ng-template
+        ></ion-modal>
         <button class="mobile-cart primary" (click)="mobileOrder.set(true)">
           <span>Ver pedido · {{draftCount()}} productos</span
           ><strong>{{money(draftTotal())}}</strong>
@@ -461,6 +474,7 @@
           <summary>Laboratorio de escenarios · mock</summary>
           <label
             >Escenario<select
+              aria-label="Escenario"
               [ngModel]="data.scenario()"
               (ngModelChange)="scenario($event)"
             >
@@ -501,6 +515,8 @@
 >
 <ion-modal
   [isOpen]="!!modal()"
+  aria-label="Operación de mesa"
+  [canDismiss]="canDismiss"
   (didDismiss)="modal.set('')"
   [backdropDismiss]="!busy()"
   ><ng-template
@@ -579,7 +595,11 @@
         El envío se simula. No confirma que una impresora física haya recibido
         la comanda.
       </div>
-      <button class="primary full" [disabled]="busy()" (click)="confirm()">
+      <button
+        class="primary full"
+        [disabled]="busy() || !draftCount()"
+        (click)="confirm()"
+      >
         {{busy() ? 'Confirmando…' : 'Confirmar comanda simulada'}}</button
       >} @if(modal() === 'prebill'){
       <h2>Precuenta · Mesa {{table()?.id?.slice(1)}}</h2>
@@ -664,7 +684,16 @@
       ><button class="full" (click)="close()">Continuar atendiendo</button>}
       @if(modalError()){
       <p class="error" role="alert">{{modalError()}}</p>
-      }
+      @if(modal() === 'confirm'){
+      <p>
+        Tu pedido sigue seleccionado. Puedes volver a intentarlo o cerrar para
+        editarlo.
+      </p>
+      @if(recoverable()){
+      <button class="full" [disabled]="busy()" (click)="recoverOrder()">
+        Restablecer conexión simulada y reintentar
+      </button>
+      } } }
     </div></ng-template
   ></ion-modal
 >
