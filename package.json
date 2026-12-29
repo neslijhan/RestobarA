@@ -3,7 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "start": "ng serve --host 0.0.0.0",
+    "start": "ng serve --host localhost --proxy-config proxy.conf.json",
+    "api": "npm run dev --prefix backend",
     "build": "ng build",
     "check:architecture": "node scripts/check-architecture.mjs",
     "test": "tsx --test tests/*.test.ts",

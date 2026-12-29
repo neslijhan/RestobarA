@@ -26,7 +26,7 @@
             >{{myCount()}}</span
           ></button
         ><button
-          [disabled]="!table()"
+          [disabled]="!account()"
           [class.active]="view() === 'account' || view() === 'catalog'"
           (click)="view.set('account')"
         >
@@ -190,7 +190,6 @@
           <span><i data-status="Libre"></i>Libre</span
           ><span><i data-status="Ocupada"></i>Ocupada</span
           ><span><i data-status="Por cobrar"></i>Por cobrar</span
-          ><span><i></i>Limpieza / bloqueada</span
           ><small
             >El plano es de consulta. La edición corresponde a
             administración.</small
@@ -200,18 +199,16 @@
         <div class="catalog-main">
           <button
             class="text-button"
-            (click)="view.set('account');query.set('')"
+            (click)="account() ? view.set('account') : goTables();query.set('')"
           >
-            <rb-icon name="arrow-back-outline" /> Volver a la cuenta
+            <rb-icon name="arrow-back-outline" /> {{account() ? 'Volver a la
+            cuenta' : 'Volver a mesas'}}
           </button>
           <div class="page-title">
             <div>
               <span class="eyebrow">ALGO BUENO PARA CADA MESA</span>
               <h1>Nuestra carta</h1>
-              <p>
-                Mesa {{table()?.id?.slice(1)}} · {{table()?.zone}} ·
-                {{table()?.guests}} comensales
-              </p>
+              <p>Mesa {{table()?.id?.slice(1)}} · {{table()?.zone}}</p>
             </div>
           </div>
           <label class="search-field full"
@@ -244,11 +241,9 @@
             />}@empty{
             <div class="empty">
               <h3>No encontramos productos</h3>
-              <p>Cambia la búsqueda o restablece el escenario normal.</p>
-              <button
-                (click)="query.set('');category.set('Todos');scenario('Normal')"
-              >
-                Restablecer carta
+              <p>Prueba otra categoría o búsqueda.</p>
+              <button (click)="query.set('');category.set('Todos')">
+                Limpiar filtros
               </button>
             </div>
             }
@@ -264,9 +259,8 @@
             <span class="eyebrow">CADA RONDA, EN ORDEN</span>
             <h1>Mesa {{table()?.id?.slice(1)}}</h1>
             <p>
-              {{table()?.zone}} · {{table()?.guests}} comensales ·
-              {{table()?.waiter}} {{table()?.reference ? '· ' +
-              table()?.reference : ''}}
+              {{table()?.zone}} · {{table()?.waiter}} {{table()?.reference ? '·
+              ' + table()?.reference : ''}}
             </p>
           </div>
           <button (click)="show('actions')">
@@ -292,21 +286,13 @@
                   >{{l.quantity}} × {{l.name}}<small
                     >{{l.configuration}} {{l.note}}</small
                   ></span
-                ><strong>{{money(l.price*l.quantity)}}</strong>@if(l.price >
-                0){<button class="text-button" (click)="cancel(l)">
-                  Anular</button
-                >}
+                ><strong>{{money(l.price*l.quantity)}}</strong>
               </div>
               }@for(j of r.jobs;track j.id){
               <div class="print-job">
                 <rb-icon name="print-outline" /><span
                   >{{j.station}} · {{j.status}}</span
-                >@if(j.status !== 'Enviada (simulada)'){<button
-                  [disabled]="busy()"
-                  (click)="runRetry(j.id)"
                 >
-                  Reintentar</button
-                >}
               </div>
               }
             </div>
@@ -340,21 +326,26 @@
               class="primary full"
               (click)="view.set('catalog');query.set('')"
             >
-              <rb-icon name="add-outline" />Agregar productos</button
-            >}<button
+              <rb-icon name="add-outline" />Agregar productos
+            </button>
+            @if(canCancel()){<button
+              class="danger full"
+              (click)="show('cancelAttention')"
+            >
+              Cancelar atención</button
+            >}
+            <button
               class="full"
               (click)="mobileOrder.set(true);view.set('catalog')"
             >
               Ver pedido pendiente · {{money(draftTotal())}}</button
-            ><button class="full" (click)="show('prebill')">
+            >}
+            <button class="full" (click)="show('prebill')">
               <rb-icon name="receipt-outline" />Ver precuenta
             </button>
             <div class="demo-note">
               <rb-icon name="print-outline" />
-              <p>
-                Comandas por estación, con impresión simulada. Revisa las
-                incidencias de cada ronda.
-              </p>
+              <p>Comandas por estación con impresión simulada.</p>
             </div>
             <button class="text-button" (click)="show('history')">
               Ver historial de la cuenta
@@ -366,14 +357,14 @@
           <div>
             <span class="eyebrow">TU ESPACIO</span>
             <h1>Mi perfil</h1>
-            <p>Información de tu sesión simulada.</p>
+            <p>Información de tu sesión.</p>
           </div>
         </div>
         <section class="surface profile">
           <span class="avatar large">{{session.user()?.slice(0,1)}}M</span>
           <h2>{{session.user()}} Mendoza</h2>
           <p>Mozo · Empresa demo A · Sede Centro</p>
-          <p>Datos en memoria. Al recargar se reinicia la demostración.</p>
+          <p>Los pedidos se guardan en el servidor local.</p>
           <button (click)="theme()">
             Cambiar a tema {{dark() ? 'claro' : 'oscuro'}}</button
           ><button class="danger" (click)="show('logout')">
@@ -446,9 +437,17 @@
               [disabled]="!draftCount() || busy()"
               (click)="review()"
             >
-              <rb-icon name="print-outline" />Revisar y enviar comanda</button
-            ><button
+              <rb-icon name="print-outline" />Revisar y enviar comanda
+            </button>
+            @if(canCancel()){<button
+              class="danger full"
+              (click)="mobileOrder.set(false);show('cancelAttention')"
+            >
+              Cancelar atención</button
+            >}
+            <button
               class="text-button full"
+              [disabled]="!account()"
               (click)="view.set('account');mobileOrder.set(false)"
             >
               Ver cuenta completa · {{money(sentTotal())}}
@@ -470,25 +469,6 @@
           ><strong>{{money(draftTotal())}}</strong>
         </button>
         }
-        <details class="scenario-tools">
-          <summary>Laboratorio de escenarios · mock</summary>
-          <label
-            >Escenario<select
-              aria-label="Escenario"
-              [ngModel]="data.scenario()"
-              (ngModelChange)="scenario($event)"
-            >
-              @for(s of scenarios;track s){
-              <option>{{s}}</option>
-              }
-            </select></label
-          ><button [disabled]="busy()" (click)="reset()">
-            Reiniciar datos ficticios</button
-          ><small
-            >Sin impresión física, pagos ni seguridad real. Autorización demo:
-            SUPERVISOR.</small
-          >
-        </details>
       </main>
       <nav class="bottom-nav" aria-label="Navegación móvil">
         <button
@@ -501,7 +481,7 @@
           (click)="goTables(true)"
         >
           <rb-icon name="restaurant-outline" />Mis mesas</button
-        ><button [disabled]="!table()" (click)="view.set('account')">
+        ><button [disabled]="!account()" (click)="view.set('account')">
           <rb-icon name="receipt-outline" />Cuenta</button
         ><button
           [class.active]="view() === 'profile'"
@@ -514,7 +494,7 @@
   </div></ion-content
 >
 <ion-modal
-  [isOpen]="!!modal()"
+  [isOpen]="!!modal() && modal() !== 'cancelAttention'"
   aria-label="Operación de mesa"
   [canDismiss]="canDismiss"
   (didDismiss)="modal.set('')"
@@ -532,27 +512,7 @@
           <rb-icon name="close-outline" />
         </button>
       </div>
-      @if(modal() === 'open'){
-      <h2>Abrir mesa {{opening()?.id?.slice(1)}}</h2>
-      <p>
-        {{opening()?.zone}} · Capacidad para {{opening()?.capacity}} personas
-      </p>
-      <label
-        >Comensales<input
-          type="number"
-          min="1"
-          [max]="opening()?.capacity ?? 1"
-          [(ngModel)]="guests" /></label
-      ><label
-        >Referencia (opcional)<input
-          [(ngModel)]="reference"
-          placeholder="Ej. cumpleaños, nombre del grupo"
-          maxlength="80"
-      /></label>
-      <p>Responsable: {{session.user()}}</p>
-      <button class="primary full" [disabled]="busy()" (click)="open()">
-        {{busy() ? 'Abriendo…' : 'Abrir y tomar pedido'}}</button
-      >} @if(modal() === 'product'){
+      @if(modal() === 'product'){
       <h2>{{product()?.name}}</h2>
       <p>{{product()?.description}}</p>
       @if(product()?.variants){<label
@@ -592,15 +552,14 @@
       </div>
       }
       <div class="demo-note">
-        El envío se simula. No confirma que una impresora física haya recibido
-        la comanda.
+        La comanda se guarda en el servidor. La impresión es simulada.
       </div>
       <button
         class="primary full"
         [disabled]="busy() || !draftCount()"
         (click)="confirm()"
       >
-        {{busy() ? 'Confirmando…' : 'Confirmar comanda simulada'}}</button
+        {{busy() ? 'Confirmando…' : 'Confirmar comanda'}}</button
       >} @if(modal() === 'prebill'){
       <h2>Precuenta · Mesa {{table()?.id?.slice(1)}}</h2>
       @for(r of account()?.rounds;track r.id){@for(l of r.lines;track l.id){
@@ -623,64 +582,29 @@
       </p>
       <button
         class="primary full"
-        [disabled]="busy() || !!draftCount()"
+        [disabled]="busy() || !!draftCount() || !account()?.rounds?.length || account()?.status === 'Por cerrar'"
         (click)="prebill()"
       >
-        Solicitar a caja (simulado)</button
+        Solicitar precuenta</button
       >} @if(modal() === 'actions'){
       <h2>Acciones de mesa</h2>
-      <button class="full" (click)="merge=false;target='';show('transfer')">
-        Trasladar a otra mesa</button
-      ><button class="full" (click)="merge=true;target='';show('transfer')">
-        Unir con otra cuenta</button
-      ><button class="full" (click)="show('history')">Ver historial</button
-      ><button class="full" (click)="show('prebill')">
+      <button class="full" (click)="show('history')">Ver historial</button>
+      <button class="full" (click)="show('prebill')">
         Consultar precuenta
       </button>
       <p class="muted">
         División, cobros y edición de plano se implementarán en sus etapas
         correspondientes.
       </p>
-      } @if(modal() === 'transfer'){
-      <h2>{{merge ? 'Unir cuentas' : 'Trasladar mesa'}}</h2>
-      <p>Las rondas y el historial se conservarán.</p>
-      <label
-        >Mesa destino<select [(ngModel)]="target">
-          <option value="">Selecciona una mesa</option>
-          @for(t of data.tables();track t.id){@if(t.id !== selectedId() &&
-          t.status === (merge ? 'Ocupada' : 'Libre')){
-          <option [value]="t.id">{{t.id}} · {{t.zone}}</option>
-          }}
-        </select></label
-      ><button
-        class="primary full"
-        [disabled]="busy() || !target"
-        (click)="move()"
-      >
-        Confirmar {{merge ? 'unión' : 'traslado'}}</button
-      >} @if(modal() === 'cancel'){
-      <h2>Anular producto enviado</h2>
-      <p>
-        Se conserva la ronda original y se genera un ajuste con aviso simulado a
-        la estación.
-      </p>
-      <label>Motivo<textarea [(ngModel)]="reason"></textarea></label
-      ><label
-        >Autorización simulada<input
-          [(ngModel)]="authorization"
-          placeholder="SUPERVISOR" /></label
-      ><button class="danger full" [disabled]="busy()" (click)="cancelSent()">
-        Registrar anulación</button
-      >} @if(modal() === 'history'){
+      } @if(modal() === 'history'){
       <h2>Historial de la cuenta</h2>
       @for(event of account()?.history;track $index){
       <p class="history-event">{{event}}</p>
       }} @if(modal() === 'logout'){
       <h2>¿Cerrar tu sesión?</h2>
-      <p>
-        Los borradores permanecen en memoria hasta recargar o reiniciar la demo.
-      </p>
-      <button class="primary full" (click)="logout()">Cerrar sesión</button
+      <p>Tus pedidos se conservarán al cerrar la sesión.</p>
+      <button class="primary full" [disabled]="busy()" (click)="logout()">
+        Cerrar sesión</button
       ><button class="full" (click)="close()">Continuar atendiendo</button>}
       @if(modalError()){
       <p class="error" role="alert">{{modalError()}}</p>
@@ -689,11 +613,19 @@
         Tu pedido sigue seleccionado. Puedes volver a intentarlo o cerrar para
         editarlo.
       </p>
-      @if(recoverable()){
-      <button class="full" [disabled]="busy()" (click)="recoverOrder()">
-        Restablecer conexión simulada y reintentar
-      </button>
-      } } }
+      } }
     </div></ng-template
   ></ion-modal
 >
+@if(modal() === 'cancelAttention'){
+<rb-confirm-dialog
+  [title]="'¿Cancelar la atención de la mesa ' + selectedId() + '?'"
+  message="La mesa quedará libre para otro pedido."
+  confirmLabel="Cancelar atención"
+  dismissLabel="Continuar atención"
+  [busy]="busy()"
+  [error]="modalError()"
+  (confirmed)="cancelAttention()"
+  (dismissed)="close()"
+/>
+}

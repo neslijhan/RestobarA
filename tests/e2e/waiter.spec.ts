@@ -20,11 +20,13 @@ test("mozo abre mesa, configura producto, confirma ronda y solicita precuenta", 
   await page
     .locator("rb-table-card")
     .filter({
-      has: page.getByRole("heading", { name: "Mesa 01", exact: true }),
+      has: page.getByRole("heading", {
+        name: info.project.name === "mobile" ? "Mesa 03" : "Mesa 01",
+        exact: true,
+      }),
     })
     .getByRole("button")
     .click();
-  await page.getByRole("button", { name: "Abrir y tomar pedido" }).click();
   await expect(
     page.getByRole("heading", { name: "Nuestra carta" }),
   ).toBeVisible();
@@ -45,18 +47,14 @@ test("mozo abre mesa, configura producto, confirma ronda y solicita precuenta", 
   if (info.project.name === "mobile")
     await page.getByRole("button", { name: /Ver pedido ·/ }).click();
   await page.getByRole("button", { name: "Revisar y enviar comanda" }).click();
-  await page
-    .getByRole("button", { name: "Confirmar comanda simulada" })
-    .click();
+  await page.getByRole("button", { name: "Confirmar comanda" }).click();
   await expect(
     page.getByText("Cocina · Enviada (simulada)", { exact: true }),
   ).toBeVisible();
   await page
     .getByRole("button", { name: "Ver precuenta", exact: true })
     .click();
-  await page
-    .getByRole("button", { name: "Solicitar a caja (simulado)" })
-    .click();
+  await page.getByRole("button", { name: "Solicitar precuenta" }).click();
   await expect(page.getByText("Por cerrar", { exact: true })).toBeVisible();
   await expect(page.locator("ion-modal:visible")).toHaveCount(0);
   await page.screenshot({
@@ -83,9 +81,9 @@ async function login(page: import("@playwright/test").Page) {
   ).toBeVisible();
 }
 
-function firstTable(page: import("@playwright/test").Page) {
+function firstTable(page: import("@playwright/test").Page, code: string) {
   return page.locator("rb-table-card").filter({
-    has: page.getByRole("heading", { name: "Mesa 01", exact: true }),
+    has: page.getByRole("heading", { name: "Mesa " + code, exact: true }),
   });
 }
 
@@ -110,21 +108,14 @@ async function orderPanel(
     : page.locator(".order-panel");
 }
 
-test("primer pedido valida, cambia cantidades, vuelve a mesas y recupera un fallo sin duplicar", async ({
+test("pedido cambia cantidades y recupera un fallo sin duplicar", async ({
   page,
 }, info) => {
   const mobile = info.project.name === "mobile";
+  const code = mobile ? "07" : "05";
   await login(page);
   await page.getByLabel("Estado de mesa").selectOption("Libre");
-  await firstTable(page).getByRole("button").click();
-  await expect(
-    page.getByRole("dialog", { name: "Operación de mesa" }),
-  ).toBeVisible();
-  await page.getByLabel("Comensales", { exact: true }).fill("99");
-  await page.getByRole("button", { name: "Abrir y tomar pedido" }).click();
-  await expect(page.getByRole("alert")).toContainText("capacidad");
-  await page.getByLabel("Comensales", { exact: true }).fill("3");
-  await page.getByRole("button", { name: "Abrir y tomar pedido" }).dblclick();
+  await firstTable(page, code).getByRole("button").click();
   await expect(
     page.getByRole("heading", { name: "Nuestra carta" }),
   ).toBeVisible();
@@ -150,24 +141,21 @@ test("primer pedido valida, cambia cantidades, vuelve a mesas y recupera un fall
   await panel.getByRole("button", { name: "Restar Alitas BBQ" }).click();
   await expect(panel.locator(".quantity strong")).toHaveText("2");
   if (mobile) await page.getByRole("button", { name: "Cerrar pedido" }).click();
-  await page
-    .getByText("Laboratorio de escenarios · mock", { exact: true })
-    .click();
-  await page
-    .getByLabel("Escenario", { exact: true })
-    .selectOption("Sin conexión");
+  await page.route(
+    "**/api/v1/tables/*/order",
+    (route) =>
+      route.fulfill({
+        status: 503,
+        json: { message: "Sin conexión. El pedido sigue guardado." },
+      }),
+    { times: 1 },
+  );
   panel = await orderPanel(page, mobile);
   await panel.getByRole("button", { name: "Revisar y enviar comanda" }).click();
-  await page
-    .getByRole("button", { name: "Confirmar comanda simulada" })
-    .click();
-  await expect(page.getByRole("alert")).toContainText(
-    "borrador sigue en memoria",
-  );
+  await page.getByRole("button", { name: "Confirmar comanda" }).click();
+  await expect(page.getByRole("alert")).toContainText("pedido sigue guardado");
   await expect(page.getByText("2 × Alitas BBQ", { exact: true })).toBeVisible();
-  await page
-    .getByRole("button", { name: "Restablecer conexión simulada y reintentar" })
-    .click();
+  await page.getByRole("button", { name: "Confirmar comanda" }).click();
   await expect(
     page.getByRole("heading", { name: "Consumo de la mesa" }),
   ).toBeVisible();
@@ -176,9 +164,9 @@ test("primer pedido valida, cambia cantidades, vuelve a mesas y recupera un fall
   await page
     .getByRole("button", { name: "Volver a mesas", exact: true })
     .click();
-  await expect(firstTable(page)).toContainText("Ocupada");
-  await expect(firstTable(page)).toContainText("56.00");
-  await firstTable(page).getByRole("button").click();
+  await expect(firstTable(page, code)).toContainText("Ocupada");
+  await expect(firstTable(page, code)).toContainText("56.00");
+  await firstTable(page, code).getByRole("button").click();
   await expect(
     page.getByRole("heading", { name: "Consumo de la mesa" }),
   ).toBeVisible();
@@ -192,10 +180,10 @@ test("primer pedido valida, cambia cantidades, vuelve a mesas y recupera un fall
 
 test("el borrador conserva cantidades y total al cambiar entre escritorio y móvil", async ({
   page,
-}) => {
+}, info) => {
+  const code = info.project.name === "mobile" ? "11" : "09";
   await login(page);
-  await firstTable(page).getByRole("button").click();
-  await page.getByRole("button", { name: "Abrir y tomar pedido" }).click();
+  await firstTable(page, code).getByRole("button").click();
   await page
     .getByRole("button", { name: "Agregar Alitas BBQ", exact: true })
     .click();
@@ -210,4 +198,30 @@ test("el borrador conserva cantidades y total al cambiar entre escritorio y móv
   await page.setViewportSize({ width: 1440, height: 1000 });
   await expect(page.locator("ion-modal:visible")).toHaveCount(0);
   await expect(page.locator(".order-panel .quantity strong")).toHaveText("2");
+});
+
+test("cancelar una atención vacía exige confirmación", async ({
+  page,
+}, info) => {
+  const code = info.project.name === "mobile" ? "15" : "13";
+  await login(page);
+  await firstTable(page, code).getByRole("button").click();
+  await page.getByRole("button", { name: "Agregar Alitas BBQ" }).click();
+  await page.getByRole("button", { name: /Agregar al pedido/ }).click();
+  const panel = await orderPanel(page, info.project.name === "mobile");
+  await panel.getByRole("button", { name: "Restar Alitas BBQ" }).click();
+  await panel.getByRole("button", { name: "Cancelar atención" }).click();
+  const dialog = page.getByRole("dialog", { name: /Cancelar la atención/ });
+  await expect(
+    dialog.getByRole("button", { name: "Continuar atención" }),
+  ).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await page.getByRole("button", { name: "Volver a la cuenta" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Consumo de la mesa" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Cancelar atención" }).click();
+  await dialog.getByRole("button", { name: "Cancelar atención" }).click();
+  await expect(firstTable(page, code)).toContainText("Libre");
 });

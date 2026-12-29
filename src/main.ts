@@ -9,13 +9,13 @@ import {
 import { App } from "./app/app";
 import { routes } from "./app/routes";
 import { RESTAURANT } from "./app/core/contracts";
-import { RestaurantMock } from "./app/mocks/services/restaurant.mock";
+import { RestaurantApi } from "./app/core/restaurant-api";
 bootstrapApplication(App, {
   providers: [
     provideZoneChangeDetection(),
     provideIonicAngular({ mode: "md" }),
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
     provideRouter(routes),
-    { provide: RESTAURANT, useClass: RestaurantMock },
+    { provide: RESTAURANT, useClass: RestaurantApi },
   ],
 }).catch(console.error);

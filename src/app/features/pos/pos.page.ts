@@ -2,6 +2,7 @@ import {
   Component,
   computed,
   HostListener,
+  DestroyRef,
   inject,
   signal,
 } from "@angular/core";
@@ -13,12 +14,13 @@ import {
   RESTAURANT,
   Line,
   Product,
-  Scenario,
+  OrderAction,
   Table,
   total,
 } from "../../core/contracts";
 import { Session } from "../../core/session";
 import { Icon } from "../../shared/ui/icon";
+import { ConfirmDialog } from "../../shared/ui/confirm-dialog";
 import { TableCard } from "./components/table-card";
 import { ProductCard } from "./components/product-card";
 @Component({
@@ -30,6 +32,7 @@ import { ProductCard } from "./components/product-card";
     NgTemplateOutlet,
     Icon,
     TableCard,
+    ConfirmDialog,
     ProductCard,
   ],
   templateUrl: "./pos.page.html",
@@ -55,9 +58,6 @@ export class PosPage {
   dark = signal(false);
   mobileOrder = signal(false);
   compact = signal(window.innerWidth < 768);
-  recoverable = computed(() =>
-    ["Sin conexión", "Error de carga"].includes(this.data.scenario()),
-  );
   canDismiss = () => !this.busy() || !this.modal();
   @HostListener("window:resize")
   resize() {
@@ -67,44 +67,14 @@ export class PosPage {
     this.mobileOrder.set(false);
     this.show("confirm");
   }
-  recoverOrder() {
-    if (this.busy()) return;
-    this.loadError.set("");
-    this.data.setScenario("Normal");
-    this.modalError.set("");
-    void this.confirm();
-  }
-  opening = signal<Table | null>(null);
   product = signal<Product | null>(null);
   editId?: string;
-  guests = 2;
-  reference = "";
   variant = "";
   extra = false;
   note = "";
   quantity = 1;
-  target = "";
-  reason = "";
-  authorization = "";
-  merge = false;
   zones = ["Todos", "Principal", "Terraza", "VIP", "Barra"];
-  statuses = [
-    "Todos",
-    "Libre",
-    "Ocupada",
-    "Por cobrar",
-    "Limpieza",
-    "Bloqueada",
-  ];
-  scenarios: Scenario[] = [
-    "Normal",
-    "Catálogo vacío",
-    "Error de carga",
-    "Impresión parcial",
-    "Impresión incierta",
-    "Sin conexión",
-    "Permiso denegado",
-  ];
+  statuses = ["Todos", "Libre", "Ocupada", "Por cobrar"];
   table = computed(() =>
     this.data.tables().find((t) => t.id === this.selectedId()),
   );
@@ -138,20 +108,30 @@ export class PosPage {
     ...new Set(this.data.products().map((p) => p.category)),
   ]);
   products = computed(() =>
-    this.data.scenario() === "Catálogo vacío"
-      ? []
-      : this.data
-          .products()
-          .filter(
-            (p) =>
-              (this.category() === "Todos" || p.category === this.category()) &&
-              `${p.name} ${p.description}`
-                .toLowerCase()
-                .includes(this.query().toLowerCase()),
-          ),
+    this.data
+      .products()
+      .filter(
+        (p) =>
+          (this.category() === "Todos" || p.category === this.category()) &&
+          `${p.name} ${p.description}`
+            .toLowerCase()
+            .includes(this.query().toLowerCase()),
+      ),
   );
   constructor() {
     void this.load();
+    const timer = window.setInterval(() => this.refreshTables(), 300000);
+    inject(DestroyRef).onDestroy(() => window.clearInterval(timer));
+  }
+  @HostListener("document:visibilitychange")
+  refreshTables() {
+    if (
+      !document.hidden &&
+      this.view() === "tables" &&
+      !this.busy() &&
+      !this.loading()
+    )
+      void this.load();
   }
   money(value: number) {
     return new Intl.NumberFormat("es-PE", {
@@ -196,12 +176,10 @@ export class PosPage {
       await action();
       if (success) this.message.set(success);
     } catch (e) {
-      this.modalError.set(
-        e instanceof Error ? e.message : "No pudimos completar la operación.",
-      );
-      this.message.set(
-        e instanceof Error ? e.message : "No pudimos completar la operación.",
-      );
+      const message =
+        e instanceof Error ? e.message : "No pudimos completar la operación.";
+      if (this.modal()) this.modalError.set(message);
+      else this.message.set(message);
     } finally {
       this.busy.set(false);
     }
@@ -214,20 +192,17 @@ export class PosPage {
     this.zone.set("Todos");
     this.query.set("");
     this.mobileOrder.set(false);
+    this.refreshTables();
   }
   select(t: Table) {
-    if (this.busy()) return;
-    if (["Limpieza", "Bloqueada"].includes(t.status)) return;
-    if (t.status === "Libre") {
-      this.opening.set(t);
-      this.guests = 2;
-      this.reference = "";
-      this.show("open");
-    } else {
-      this.selectedId.set(t.id);
-      this.view.set("account");
+    void this.run(async () => {
+      const table = await this.data.refresh(t.id);
+      this.selectedId.set(table.id);
+      this.view.set(table.status === "Libre" ? "catalog" : "account");
       this.query.set("");
-    }
+      this.category.set("Todos");
+      this.message.set("");
+    });
   }
   show(name: string) {
     if (this.busy()) return;
@@ -236,23 +211,6 @@ export class PosPage {
   }
   close() {
     if (!this.busy()) this.modal.set("");
-  }
-  async open() {
-    const table = this.opening();
-    if (!table) return;
-    await this.run(async () => {
-      await this.data.open(
-        table.id,
-        this.guests,
-        this.reference,
-        this.session.user() || "Carlos",
-      );
-      this.selectedId.set(table.id);
-      this.view.set("catalog");
-      this.query.set("");
-      this.category.set("Todos");
-      this.modal.set("");
-    }, "Mesa abierta. ¡A tomar el pedido!");
   }
   choose(p: Product, line?: Line) {
     if (this.busy() || !p.available) return;
@@ -271,94 +229,86 @@ export class PosPage {
   add() {
     const product = this.product();
     if (!product) return;
-    void this.run(() => {
-      this.data.add(
-        this.selectedId(),
-        product,
-        this.quantity,
-        this.variant,
-        this.extra,
-        this.note,
-        this.editId,
-      );
+    void this.run(async () => {
+      await this.submit({
+        kind: "add",
+        productId: product.id,
+        quantity: this.quantity,
+        variant: this.variant,
+        extra: this.extra,
+        note: this.note,
+        editId: this.editId,
+      });
       this.modal.set("");
     }, "Producto agregado al pedido.");
   }
-  change(l: Line, delta: number) {
-    void this.run(() => this.data.quantity(this.selectedId(), l.id, delta));
+  private async submit(action: OrderAction) {
+    const id = this.selectedId();
+    try {
+      await this.data.submit(id, action);
+    } catch (error) {
+      if (
+        error instanceof Error &&
+        error.message.startsWith("La mesa cambió")
+      ) {
+        const table = await this.data.refresh(id);
+        this.modal.set("");
+        this.mobileOrder.set(false);
+        this.view.set(table.status === "Libre" ? "catalog" : "account");
+      }
+      throw error;
+    }
   }
-  async confirm() {
-    const tableId = this.selectedId();
-    await this.run(async () => {
-      await this.data.confirm(tableId);
+  change(l: Line, delta: number) {
+    void this.run(() => this.submit({ kind: "quantity", lineId: l.id, delta }));
+  }
+  confirm() {
+    void this.run(async () => {
+      await this.submit({ kind: "confirm" });
       this.modal.set("");
       this.mobileOrder.set(false);
       this.view.set("account");
-    }, "Ronda guardada. Revisa los trabajos de impresión simulada.");
+    }, "Comanda registrada.");
   }
   prebill() {
-    void this.run(() => {
-      this.data.prebill(this.selectedId());
+    void this.run(async () => {
+      await this.submit({ kind: "prebill" });
       this.modal.set("");
       this.view.set("account");
-    }, "Precuenta solicitada a caja (simulada).");
-  }
-  move() {
-    void this.run(() => {
-      this.data.transfer(this.selectedId(), this.target, this.merge);
-      this.selectedId.set(this.target);
-      this.modal.set("");
-    }, "Cuenta actualizada con historial conservado.");
-  }
-  cancelLine = "";
-  cancel(l: Line) {
-    this.cancelLine = l.id;
-    this.reason = "";
-    this.authorization = "";
-    this.show("cancel");
-  }
-  cancelSent() {
-    void this.run(() => {
-      this.data.cancelSent(
-        this.selectedId(),
-        this.cancelLine,
-        this.reason,
-        this.authorization,
-      );
-      this.modal.set("");
-    }, "Anulación y aviso a estación simulados.");
-  }
-  runRetry(id: string) {
-    void this.run(
-      () => this.data.retry(this.selectedId(), id),
-      "Reintento enviado (simulado).",
-    );
+    }, "Precuenta solicitada.");
   }
   reopen() {
-    void this.run(
-      () => this.data.reopen(this.selectedId()),
-      "Atención reabierta.",
-    );
+    void this.run(() => this.submit({ kind: "reopen" }), "Atención reabierta.");
+  }
+  canCancel = computed(
+    () =>
+      this.account()?.status === "Abierta" &&
+      !this.account()?.draft.length &&
+      !this.account()?.rounds.length,
+  );
+  cancelAttention() {
+    void this.run(async () => {
+      await this.submit({ kind: "cancel" });
+      this.modal.set("");
+      this.selectedId.set("");
+      this.view.set("tables");
+    }, "Atención cancelada. Mesa libre.");
   }
   async logout() {
-    this.session.logout();
-    this.modal.set("");
-    await this.router.navigateByUrl("/login");
+    if (this.busy()) return;
+    this.busy.set(true);
+    try {
+      await this.session.logout();
+    } catch {
+      this.message.set("Sesión cerrada en este dispositivo.");
+    } finally {
+      this.busy.set(false);
+      this.modal.set("");
+      await this.router.navigateByUrl("/login");
+    }
   }
   theme() {
     this.dark.update((v) => !v);
     document.documentElement.classList.toggle("dark", this.dark());
-  }
-  scenario(value: Scenario) {
-    this.data.setScenario(value);
-    void this.load();
-  }
-  reset() {
-    void this.run(() => {
-      this.data.reset();
-      this.selectedId.set("");
-      this.goTables();
-      void this.load();
-    }, "Escenario reiniciado.");
   }
 }

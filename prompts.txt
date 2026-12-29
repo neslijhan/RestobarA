@@ -1,3 +1,10 @@
+LINKS: 
+
+https://github.com/DietrichGebert/ponytail/
+https://herdr.dev/
+https://github.com/stablyai/orca
+benchmarks modelos de ia
+
 Turn what we just did into a skill
 
 Use when: you just finished something you'll want to do again.

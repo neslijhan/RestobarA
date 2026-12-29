@@ -40,6 +40,11 @@ import { Icon } from "../../shared/ui/icon";
           <h2>Qué bueno verte de nuevo</h2>
           <p>Ingresa para empezar a atender.</p>
           <label
+            >Empresa<input
+              formControlName="company"
+              autocomplete="organization"
+          /></label>
+          <label
             >Usuario<input
               formControlName="username"
               autocomplete="username"
@@ -81,7 +86,7 @@ import { Icon } from "../../shared/ui/icon";
             <p>
               Usuario: <b>carlos</b> o <b>andrea</b> · Contraseña: <b>demo</b>
             </p>
-            <small>Sesión y datos ficticios. Sin conexión a un backend.</small>
+            <small>Empresa de prueba: empresa-a.</small>
           </div>
         </form>
         <small>RESTOBAR · Tu servicio, en orden.</small>
@@ -93,6 +98,10 @@ export class LoginPage {
   private session = inject(Session);
   private router = inject(Router);
   form = new FormGroup({
+    company: new FormControl("empresa-a", {
+      nonNullable: true,
+      validators: Validators.required,
+    }),
     username: new FormControl("", {
       nonNullable: true,
       validators: Validators.required,
@@ -109,19 +118,22 @@ export class LoginPage {
   async login() {
     if (this.busy()) return;
     if (this.form.invalid) {
-      this.error.set("Completa tu usuario y contraseña.");
+      this.error.set("Completa la empresa, el usuario y la contraseña.");
       return;
     }
     this.busy.set(true);
     this.error.set("");
     try {
       await this.session.login(
+        this.form.getRawValue().company,
         this.form.getRawValue().username,
         this.form.getRawValue().password,
       );
       await this.router.navigateByUrl("/pos");
     } catch (e) {
-      this.error.set((e as Error).message);
+      this.error.set(
+        e instanceof Error ? e.message : "No se pudo iniciar sesión.",
+      );
     } finally {
       this.busy.set(false);
     }

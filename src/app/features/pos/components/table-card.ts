@@ -31,7 +31,7 @@ import { Icon } from "../../../shared/ui/icon";
       <strong>{{
         consumption() ? (consumption() / 100 | currency: "PEN" : "S/ ") : "—"
       }}</strong><span
-        >{{ table().status === "Libre" ? "Abrir mesa" : "Ver cuenta" }}
+        >{{ table().status === "Libre" ? "Tomar pedido" : "Ver cuenta" }}
         <rb-icon name="chevron-forward-outline"
       /></span>
     </div>

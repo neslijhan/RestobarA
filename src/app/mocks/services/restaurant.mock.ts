@@ -4,13 +4,12 @@ import {
   Product,
   Line,
   PrintJob,
-  RestaurantPort,
   Scenario,
   Table,
 } from "../../core/contracts";
 import { fixtures } from "../fixtures/restaurant";
 @Injectable()
-export class RestaurantMock implements RestaurantPort {
+export class RestaurantMock {
   readonly tables = signal<Table[]>([]);
   readonly products = signal<Product[]>([]);
   readonly accounts = signal<Account[]>([]);

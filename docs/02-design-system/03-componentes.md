@@ -12,5 +12,13 @@ Crear componentes a partir de pantallas validadas, no todo el catálogo por adel
 ## Contrato de cada componente
 Propósito, anatomía, entradas/salidas, variantes, tamaños, estados (normal, hover, focus, disabled, loading, error según aplique), teclado, accesibilidad, responsive, tokens, ejemplos y pruebas. Storybook con temas claro/oscuro y estados extremos.
 
+## Confirmación de atención
+
+Incorporar `rb-confirm-dialog` a la librería compartida y a Storybook para el [diseño de cancelación](../03-ux-ui/03-vistas-mozo.md#cancelar-atención). Cada modal nuevo debe contar con diseño, componente reutilizable e historia antes de integrarse en la pantalla.
+
+El diálogo recibe título, mensaje, etiquetas, variante, estado de espera y error. Emite confirmación o cierre. La pantalla del pedido gestiona la llamada a la API. Enfocar inicialmente **Continuar atención**, conservar el foco dentro del diálogo y devolverlo al control de origen al cerrar. Escape y cerrar equivalen a continuar. Durante el envío, impedir doble confirmación y anunciar el progreso. Mostrar errores de forma accesible.
+
+Historias previstas en temas claro y oscuro, para móvil y escritorio. Confirmación de una mesa, espera, error recuperable y texto largo.
+
 ## Primeros componentes
 rb-button: primary/secondary/outline/ghost/danger, SM/MD/LG/XL, icono opcional, loading evita doble acción, disabled semántico. rb-input: etiqueta, ayuda, error, required, accesibilidad. rb-table-card: nombre, capacidad, estado, mozo, consumo, evento seleccionar. rb-product-card: imagen, nombre, precio, disponibilidad, agregar. rb-order-item: cantidad, configuración, precio histórico, estado, eventos editar/quitar. rb-order-summary: totales, pendientes, evento confirmar. Componentes de dominio no llaman directamente al mock.

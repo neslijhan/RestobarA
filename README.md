@@ -1,21 +1,23 @@
 # RESTOBAR · UI First
 
-Aplicación Ionic 8 + Angular 21 standalone. Primera entrega: flujo del mozo, datos ficticios y estado en memoria. Basada en `RESTOBAR-especificacion-ui-first.md` y las referencias de `docs/03-ux-ui/imagenes`.
+Aplicación Ionic 8 + Angular 21 standalone. Flujo del mozo hasta la precuenta con NestJS y SQLite local. Basada en `RESTOBAR-especificacion-ui-first.md` y las referencias de `docs/03-ux-ui/imagenes`.
 
 ## Ejecutar
 
-Node 22.12 o posterior de la rama 22 (desarrollado con 22.23.2).
+Usar Node 22.23.2. El backend utiliza node:sqlite, experimental en esta versión.
 
 ```sh
 npm ci
-npm start
+npm ci --prefix backend
+npm run api
 ```
 
-Abrir http://localhost:4200. Usuario `carlos` o `andrea`, contraseña `demo`. La aplicación identifica siempre la sesión como simulada. Al recargar se reinician sesión y datos.
+En otra terminal ejecutar `npm start` y abrir http://localhost:4200. Empresa `empresa-a`, usuario `carlos` (mesas impares) o `andrea` (pares), contraseña `demo`. El servidor escucha en 127.0.0.1:3000 y Angular reenvía /api. Los datos son de prueba.
 
 ```sh
 npm run build
 npm test
+npm test --prefix backend
 npm run check:architecture
 npx playwright install chromium
 npm run e2e
@@ -23,32 +25,30 @@ npm run storybook
 npm run build-storybook
 ```
 
+Para E2E detener los dos servidores locales. Playwright inicia ambos con una base de pruebas independiente.
+
 ## Flujo implementado
 
-Login → salones/mesas → apertura → carta y configuración → borrador editable → confirmación → trabajos simulados Cocina/Barra → cuenta y rondas → precuenta. También mis mesas, perfil, tema oscuro, traslado/unión, historial y anulación mediante autorización demo `SUPERVISOR`.
+Seleccionar una mesa Libre lleva a la carta. Guardar el primer producto ocupa la mesa. Cada ronda conserva las líneas y precios enviados. La impresora es simulada. La precuenta deja la mesa Por cobrar. Reabrir permite agregar otra ronda.
 
-En móvil el pedido abre en un panel; en tablet/escritorio comparte pantalla con la carta. El estado no depende del viewport. Plano de consulta y cuadrícula usan las mismas mesas; el plano muestra una distribución conceptual, no coordenadas reales del local.
+Si el borrador queda vacío antes de la primera comanda, el mozo puede confirmar la cancelación para liberar la mesa. Los cambios requieren la versión vigente de la mesa. El salón se actualiza cada cinco minutos y al seleccionar una mesa se consulta el estado actual.
 
-El laboratorio al pie permite simular catálogo vacío, carga fallida, impresión parcial/incierta, desconexión y permiso denegado, y restablecer fixtures. En desconexión el borrador solo vive en memoria: no hay sincronización offline ni persistencia.
+La base se crea en `backend/data/restobar.sqlite`. Recargar el navegador conserva los pedidos. Reiniciar NestJS requiere iniciar sesión de nuevo y conserva las rondas y precuentas. Para una prueba desde cero, iniciar la API con `RESTOBAR_DB=./data/prueba.sqlite npm run api` usando un nombre de archivo nuevo.
 
 ## Arquitectura
 
-- `core`: contratos compartidos, modelos y sesión simulada.
+- `core`: contratos compartidos, modelos, sesión de prueba y cliente HTTP.
 - `features/auth`: login con Reactive Forms.
 - `features/pos`: página orquestadora y componentes visuales locales `rb-table-card`, `rb-product-card`.
-- `shared/ui`: iconos técnicos sin negocio.
-- `mocks`: fixtures y adaptador inyectado mediante `RESTAURANT`. Las vistas no importan fixtures ni el adaptador.
+- `shared/ui`: iconos y diálogo de confirmación.
+- `mocks`: fixtures y adaptador de las pruebas anteriores. La aplicación usa RestaurantApi mediante `RESTAURANT`.
 - `theme`: tokens semánticos claro/oscuro, compartidos con Ionic; SCSS responsive y utilidades Tailwind sin preflight.
 - `.storybook`: catálogo de componentes extraídos con tema claro/oscuro.
 
-La verificación de imports (`check:architecture`) aplica las fronteras principales. Precios en céntimos; rondas enviadas conservadas; anulaciones mediante ajustes; guardado independiente del resultado de impresión.
+La verificación de imports (`check:architecture`) aplica las fronteras principales. Precios en céntimos; rondas enviadas conservadas; cancelación de atención vacía y validación de versión.
 
 ## Alcance pendiente
 
-Esta entrega no completa todo el roadmap del producto. Pendientes: edición de comensales/responsable, copias de comanda, división, selector multiempresa/sede, para llevar, delivery, caja, cobros, Backoffice y Super Admin. PrimeNG se incorporará con las tablas administrativas que lo necesiten; no se instala sin consumidor. PWA, Capacitor, backend, autenticación segura, impresión física y pagos están diferidos.
+Esta entrega no completa todo el roadmap del producto. Pendientes: edición de comensales/responsable, copias de comanda, división, selector multiempresa/sede, para llevar, delivery, caja, cobros, Backoffice y Super Admin. PrimeNG se incorporará con las tablas administrativas que lo necesiten; no se instala sin consumidor. PWA, Capacitor, autenticación de producción, impresión física, traslados, unión y anulación de productos enviados quedan pendientes.
 
 Los SVG documentales se usaron como referencia; el diseño implementado aún necesita revisión del propietario. El contraste y accesibilidad integral no se declaran certificados. Fotografías ilustrativas y tipografía locales: ver `src/assets/images/README.md`.
-
-## Apertura y primer pedido
-
-El flujo valida capacidad, disponibilidad, cantidades y confirmación sin duplicados, conserva el borrador ante fallos simulados y permite volver a la mesa ocupada con su pedido. [Cambios, decisiones y resultados de calidad](docs/reviews/apertura-primer-pedido.md).
