@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="900" viewBox="0 0 1280 900" role="img" aria-labelledby="title desc">
+<title id="title">RESTOBAR · Flujo de mesas del mozo</title>
+<desc id="desc">Seleccionar una mesa consulta su estado. El primer producto ocupa la mesa. La precuenta la deja por cobrar. Se puede reabrir o cancelar una atención vacía. La confirmación de Caja es futura.</desc>
+<defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#176b87"/></marker><marker id="future" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#80559c"/></marker></defs>
+<style>text{font-family:Inter,Arial,sans-serif;fill:#142d3a} .muted{fill:#465e6b} .future{fill:#684283}</style>
+<rect x="0" y="0" width="1280" height="900" rx="0" fill="#fff" stroke="none" stroke-width="1.5"/>
+<text x="48" y="49" font-size="15" font-weight="700" text-anchor="start" class="muted">RESTOBAR   /   OPERACIÓN DEL MOZO</text>
+<text x="48" y="99" font-size="38" font-weight="700" text-anchor="start" class="">Flujo de mesas</text>
+<text x="1232" y="91" font-size="17" font-weight="700" text-anchor="end" class="muted">Alcance actual · Hasta la precuenta</text>
+<rect x="48" y="130" width="1184" height="96" rx="14" fill="#f1f6f9" stroke="none" stroke-width="1.5"/>
+<text x="220" y="168" font-size="19" font-weight="700" text-anchor="middle" class="">Iniciar sesión</text>
+<text x="220" y="198" font-size="16" font-weight="400" text-anchor="middle" class="muted">Empresa, usuario y contraseña</text>
+<text x="615" y="168" font-size="19" font-weight="700" text-anchor="middle" class="">Elegir una mesa asignada</text>
+<text x="615" y="198" font-size="16" font-weight="400" text-anchor="middle" class="muted">El servidor devuelve el estado actual</text>
+<text x="1040" y="168" font-size="19" font-weight="700" text-anchor="middle" class="">Continuar según el estado</text>
+<text x="1040" y="198" font-size="16" font-weight="400" text-anchor="middle" class="muted">Carta, pedido o precuenta</text>
+<path d="M388 178H426" stroke="#176b87" stroke-width="2.5" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M807 178H847" stroke="#176b87" stroke-width="2.5" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="48" y="260" font-size="16" font-weight="400" text-anchor="start" class="muted">El salón se actualiza cada 5 minutos. Al seleccionar una mesa se consulta de inmediato.</text>
+<rect x="48" y="310" width="260" height="104" rx="14" fill="#e2f7ed" stroke="#82c6a5" stroke-width="1.5"/>
+<text x="178" y="354" font-size="27" font-weight="700" text-anchor="middle" class="">Libre</text>
+<text x="178" y="385" font-size="17" font-weight="400" text-anchor="middle" class="">Consultar la carta</text>
+<rect x="510" y="310" width="260" height="104" rx="14" fill="#e3f2fa" stroke="#8cbad2" stroke-width="1.5"/>
+<text x="640" y="354" font-size="27" font-weight="700" text-anchor="middle" class="">Ocupada</text>
+<text x="640" y="385" font-size="17" font-weight="400" text-anchor="middle" class="">Pedido en curso</text>
+<rect x="972" y="310" width="260" height="104" rx="14" fill="#fff2d8" stroke="#e0b66a" stroke-width="1.5"/>
+<text x="1102" y="354" font-size="27" font-weight="700" text-anchor="middle" class="">Por cobrar</text>
+<text x="1102" y="385" font-size="17" font-weight="400" text-anchor="middle" class="">Precuenta solicitada</text>
+<path d="M308 362H510" stroke="#176b87" stroke-width="2.5" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="409" y="320" font-size="16" font-weight="700" text-anchor="middle" class="">Guardar el</text>
+<text x="409" y="341" font-size="16" font-weight="700" text-anchor="middle" class="">primer producto</text>
+<path d="M770 362H972" stroke="#176b87" stroke-width="2.5" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="871" y="320" font-size="16" font-weight="700" text-anchor="middle" class="">Solicitar</text>
+<text x="871" y="341" font-size="16" font-weight="700" text-anchor="middle" class="">precuenta</text>
+<path d="M1102 414V470H640V414" stroke="#176b87" stroke-width="2.5" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="871" y="457" font-size="16" font-weight="700" text-anchor="middle" class="">Otra ronda · Reabrir atención</text>
+<path d="M562 414V507H178V414" stroke="#176b87" stroke-width="2.5" fill="none" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="369" y="450" font-size="16" font-weight="700" text-anchor="middle" class="">Borrador vacío y sin comandas</text>
+<text x="369" y="475" font-size="16" font-weight="400" text-anchor="middle" class="">El mozo confirma la cancelación</text>
+<path d="M1160 414V574H98V414" stroke="#80559c" stroke-width="2.5" fill="none" stroke-linejoin="round" marker-end="url(#future)" stroke-dasharray="8 6"/>
+<rect x="374" y="551" width="532" height="46" rx="14" fill="#f6effa" stroke="none" stroke-width="1.5"/>
+<text x="640" y="581" font-size="17" font-weight="700" text-anchor="middle" class="future">Etapa futura · Caja confirma el pago completo</text>
+<text x="48" y="652" font-size="24" font-weight="700" text-anchor="start" class="">Mientras la mesa está ocupada</text>
+<rect x="48" y="678" width="376" height="125" rx="14" fill="#f7fafc" stroke="#dce5eb" stroke-width="1.5"/>
+<text x="68" y="716" font-size="18" font-weight="700" text-anchor="start" class="">Editar el borrador</text>
+<text x="68" y="749" font-size="16" font-weight="400" text-anchor="start" class="muted">Añadir, cambiar o retirar productos.</text>
+<text x="68" y="773" font-size="16" font-weight="400" text-anchor="start" class="muted">Las rondas anteriores se conservan.</text>
+<rect x="452" y="678" width="376" height="125" rx="14" fill="#f7fafc" stroke="#dce5eb" stroke-width="1.5"/>
+<text x="472" y="716" font-size="18" font-weight="700" text-anchor="start" class="">Confirmar la comanda</text>
+<text x="472" y="749" font-size="16" font-weight="400" text-anchor="start" class="muted">Se guarda una ronda por pedido enviado.</text>
+<text x="472" y="773" font-size="16" font-weight="400" text-anchor="start" class="muted">La impresión se simula por estación.</text>
+<rect x="856" y="678" width="376" height="125" rx="14" fill="#f7fafc" stroke="#dce5eb" stroke-width="1.5"/>
+<text x="876" y="716" font-size="18" font-weight="700" text-anchor="start" class="">Solicitar la precuenta</text>
+<text x="876" y="749" font-size="16" font-weight="400" text-anchor="start" class="muted">Se requiere al menos una ronda enviada</text>
+<text x="876" y="773" font-size="16" font-weight="400" text-anchor="start" class="muted">y el borrador debe estar vacío.</text>
+<text x="48" y="846" font-size="17" font-weight="700" text-anchor="start" class="">Si el mozo elige continuar en el diálogo de cancelación, la mesa sigue Ocupada.</text>
+<text x="48" y="875" font-size="16" font-weight="400" text-anchor="start" class="muted">Si otra sesión cambió el pedido, el servidor rechaza la operación y se vuelve a consultar la mesa.</text>
+</svg>

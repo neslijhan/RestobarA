@@ -1,0 +1,4 @@
+interface:
+  display_name: "RESTOBAR · Calidad de código"
+  short_description: "Revisa cambios y gates de calidad del frontend RESTOBAR"
+  default_prompt: "Usa $restobar-code-quality para revisar los cambios de esta tarea y entregar el informe de calidad con evidencia real."

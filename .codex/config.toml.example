@@ -1,0 +1,10 @@
+# MCP de SonarQube para Codex. Instrucciones: docs/SONARQUBE_MCP.md
+# Token ficticio, sin acceso real. No versionar credenciales reales.
+[mcp_servers.sonarqube]
+command = "docker"
+args = ["run", "--init", "--pull=always", "--rm", "-i", "-e", "SONARQUBE_TOKEN", "-e", "SONARQUBE_URL", "sonarsource/sonarqube-mcp"]
+
+[mcp_servers.sonarqube.env]
+SONARQUBE_TOKEN = "FAKE_SONARQUBE_TOKEN_REEMPLAZAR"
+# Ejemplo para SonarQube en el puerto 9000 del Mac anfitrión.
+SONARQUBE_URL = "http://host.docker.internal:9000"
