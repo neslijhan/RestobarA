@@ -4,8 +4,9 @@ https://github.com/DietrichGebert/ponytail/
 https://herdr.dev/
 https://github.com/stablyai/orca
 benchmarks modelos de ia
-
+https://editor.swagger.io/
 Turn what we just did into a skill
+XQC
 
 Use when: you just finished something you'll want to do again.
 

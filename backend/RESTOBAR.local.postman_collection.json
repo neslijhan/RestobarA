@@ -1,0 +1,1505 @@
+{
+  "info": {
+    "name": "RESTOBAR · API local del mozo",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "## RESTOBAR · Pruebas locales\n\nDesde la raíz ejecuta `RESTOBAR_DB=:memory: npm run api`. Importa la colección y usa **Run collection** en orden. La base en memoria se reinicia al detener el servidor.\n\n**Carlos** usa M01 y M03. Para **Andrea** cambia username a andrea, tableId a M02 y cancelTableId a M04. Usa dos mesas libres distintas.\n\nEl pedido termina reabierto. Omite **Reabrir atención** para dejarlo Por cobrar. El segundo recorrido libera la mesa mediante cancelación. Los errores esperados verifican el rechazo sin modificar el pedido.\n\nEl token, las versiones y los identificadores de línea se guardan automáticamente. El contrato de tipos está en backend/RESTOBAR.contract.ts. Los ejemplos de respuesta usan datos de prueba y un token ficticio."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:3000/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "company",
+      "value": "empresa-a",
+      "type": "string"
+    },
+    {
+      "key": "username",
+      "value": "carlos",
+      "type": "string"
+    },
+    {
+      "key": "password",
+      "value": "demo",
+      "type": "string"
+    },
+    {
+      "key": "tableId",
+      "value": "M01",
+      "type": "string"
+    },
+    {
+      "key": "cancelTableId",
+      "value": "M03",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "version",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "lineId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "cancelVersion",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "cancelLineId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "activeTable",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "activeCancelTable",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "schemas",
+      "type": "string",
+      "value": "{\"Login\":{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"company\":{\"type\":\"string\",\"enum\":[\"empresa-a\"]},\"username\":{\"type\":\"string\",\"enum\":[\"carlos\",\"andrea\"]},\"password\":{\"type\":\"string\",\"enum\":[\"demo\"]}},\"required\":[\"company\",\"username\",\"password\"]},\"Session\":{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"token\":{\"type\":\"string\",\"format\":\"uuid\",\"description\":\"Token de sesión en memoria. Caduca al reiniciar el servidor o cerrar sesión.\"},\"name\":{\"type\":\"string\",\"enum\":[\"Carlos\",\"Andrea\"]}},\"required\":[\"token\",\"name\"]},\"Table\":{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"id\":{\"type\":\"string\",\"example\":\"M01\"},\"tenantId\":{\"type\":\"string\",\"enum\":[\"empresa-a\"]},\"branchId\":{\"type\":\"string\",\"enum\":[\"centro\"]},\"zone\":{\"type\":\"string\",\"enum\":[\"Principal\",\"Terraza\",\"VIP\",\"Barra\"]},\"capacity\":{\"type\":\"integer\",\"minimum\":1},\"status\":{\"type\":\"string\",\"enum\":[\"Libre\",\"Ocupada\",\"Por cobrar\"]},\"waiter\":{\"type\":\"string\",\"enum\":[\"Carlos\",\"Andrea\"]}},\"required\":[\"id\",\"tenantId\",\"branchId\",\"zone\",\"capacity\",\"status\",\"waiter\"]},\"Product\":{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"id\":{\"type\":\"string\"},\"name\":{\"type\":\"string\"},\"description\":{\"type\":\"string\"},\"category\":{\"type\":\"string\"},\"price\":{\"type\":\"integer\",\"minimum\":0,\"description\":\"Precio unitario en céntimos de sol (PEN).\"},\"station\":{\"type\":\"string\",\"enum\":[\"Cocina\",\"Barra\"]},\"available\":{\"type\":\"boolean\"},\"variants\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"image\":{\"type\":\"string\"}},\"required\":[\"id\",\"name\",\"description\",\"category\",\"price\",\"station\",\"available\"]},\"Line\":{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"id\":{\"type\":\"string\",\"format\":\"uuid\"},\"productId\":{\"type\":\"string\"},\"name\":{\"type\":\"string\"},\"price\":{\"type\":\"integer\",\"minimum\":0,\"description\":\"Precio unitario en céntimos de sol (PEN).\"},\"quantity\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":99},\"configuration\":{\"type\":\"string\"},\"note\":{\"type\":\"string\"},\"station\":{\"type\":\"string\",\"enum\":[\"Cocina\",\"Barra\"]}},\"required\":[\"id\",\"productId\",\"name\",\"price\",\"quantity\",\"configuration\",\"note\",\"station\"]},\"PrintJob\":{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"id\":{\"type\":\"string\",\"format\":\"uuid\"},\"station\":{\"type\":\"string\",\"enum\":[\"Cocina\",\"Barra\"]},\"status\":{\"type\":\"string\",\"enum\":[\"Enviada (simulada)\"]},\"copy\":{\"type\":\"boolean\",\"enum\":[false]}},\"required\":[\"id\",\"station\",\"status\",\"copy\"]},\"Round\":{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"id\":{\"type\":\"string\",\"format\":\"uuid\"},\"lines\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Line\"}},\"jobs\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/PrintJob\"}},\"time\":{\"type\":\"string\",\"description\":\"Hora local formateada en es-PE.\"}},\"required\":[\"id\",\"lines\",\"jobs\",\"time\"]},\"Account\":{\"anyOf\":[{\"type\":\"null\"},{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"tableId\":{\"type\":\"string\"},\"draft\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Line\"}},\"rounds\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Round\"}},\"status\":{\"type\":\"string\",\"enum\":[\"Abierta\",\"Por cerrar\"]},\"history\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}},\"required\":[\"tableId\",\"draft\",\"rounds\",\"status\",\"history\"],\"description\":\"Null cuando la mesa está Libre.\"}]},\"TableState\":{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"table\":{\"$ref\":\"#/definitions/Table\"},\"version\":{\"type\":\"integer\",\"minimum\":1,\"description\":\"Versión vigente. Cada acción aceptada incrementa la versión en uno.\"},\"account\":{\"$ref\":\"#/definitions/Account\"}},\"required\":[\"table\",\"version\",\"account\"]},\"AssignedTables\":{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"tables\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/TableState\"}},\"products\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/definitions/Product\"}}},\"required\":[\"tables\",\"products\"]},\"Add\":{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"kind\":{\"type\":\"string\",\"enum\":[\"add\"]},\"productId\":{\"type\":\"string\",\"minLength\":1},\"quantity\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":99},\"variant\":{\"type\":\"string\",\"maxLength\":80,\"description\":\"Elegir una variante del catálogo o enviar una cadena vacía si el producto no tiene variantes.\"},\"extra\":{\"type\":\"boolean\",\"description\":\"Extra de queso por 400 céntimos, solo en productos con variantes.\"},\"note\":{\"type\":\"string\",\"maxLength\":240},\"editId\":{\"type\":\"string\",\"format\":\"uuid\",\"description\":\"ID de la línea del borrador que se sustituirá. Omitir para agregar.\"}},\"required\":[\"kind\",\"productId\",\"quantity\",\"variant\",\"extra\",\"note\"]},\"Quantity\":{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"kind\":{\"type\":\"string\",\"enum\":[\"quantity\"]},\"lineId\":{\"type\":\"string\",\"format\":\"uuid\"},\"delta\":{\"type\":\"integer\",\"enum\":[-1,1],\"description\":\"Al llegar a cero se retira la línea del borrador.\"}},\"required\":[\"kind\",\"lineId\",\"delta\"]},\"SimpleAction\":{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"kind\":{\"type\":\"string\",\"enum\":[\"confirm\",\"prebill\",\"reopen\",\"cancel\"]}},\"required\":[\"kind\"]},\"OrderRequest\":{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"version\":{\"type\":\"integer\",\"minimum\":1},\"action\":{\"oneOf\":[{\"$ref\":\"#/definitions/Add\"},{\"$ref\":\"#/definitions/Quantity\"},{\"$ref\":\"#/definitions/SimpleAction\"}]}},\"required\":[\"version\",\"action\"]},\"Error\":{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"statusCode\":{\"type\":\"integer\"},\"message\":{\"type\":\"string\"},\"error\":{\"type\":\"string\"}},\"required\":[\"statusCode\",\"message\"]}}",
+      "description": "Esquemas de openapi.json adaptados a JSON Schema para las pruebas de Postman."
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Sesión y mesas",
+      "item": [
+        {
+          "name": "Iniciar sesión",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/session",
+            "description": "**POST /session**\n\nEntrada: `Login` · Respuesta 200: `Session`.\n\nIniciar sesión\n\nSesión iniciada.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"company\": \"{{company}}\",\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"token\", \"\");",
+                  "pm.collectionVariables.set(\"version\", \"\");",
+                  "pm.collectionVariables.set(\"lineId\", \"\");",
+                  "pm.collectionVariables.set(\"cancelVersion\", \"\");",
+                  "pm.collectionVariables.set(\"cancelLineId\", \"\");",
+                  "pm.collectionVariables.set(\"activeTable\", \"\");",
+                  "pm.collectionVariables.set(\"activeCancelTable\", \"\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) return;",
+                  "const schema = { definitions: JSON.parse(pm.collectionVariables.get(\"schemas\")), $ref: \"#/definitions/Session\" };",
+                  "pm.test(\"Contrato Session\", () => pm.response.to.have.jsonSchema(schema));",
+                  "const token = pm.response.json().token;",
+                  "pm.test(\"Token recibido\", () => pm.expect(token).to.be.a(\"string\").and.not.empty);",
+                  "pm.collectionVariables.set(\"token\", token);"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 · Iniciar sesión",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/session",
+                "description": "**POST /session**\n\nEntrada: `Login` · Respuesta 200: `Session`.\n\nIniciar sesión\n\nSesión iniciada.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"company\": \"empresa-a\",\n  \"username\": \"carlos\",\n  \"password\": \"demo\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"token\": \"00000000-0000-4000-8000-000000000000\",\n  \"name\": \"Carlos\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Listar mesas asignadas y carta",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/tables",
+            "description": "**GET /tables**\n\nEntrada: `sin cuerpo` · Respuesta 200: `AssignedTables`.\n\nConsultar mesas asignadas y carta\n\nMesas ordenadas por código, con sus cuentas y el catálogo."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) return;",
+                  "const schema = { definitions: JSON.parse(pm.collectionVariables.get(\"schemas\")), $ref: \"#/definitions/AssignedTables\" };",
+                  "pm.test(\"Contrato AssignedTables\", () => pm.response.to.have.jsonSchema(schema));",
+                  "const listing = pm.response.json();",
+                  "pm.test(\"Mesas y productos\", () => { pm.expect(listing.tables).to.be.an(\"array\"); pm.expect(listing.products).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 · Listar mesas asignadas y carta",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/tables",
+                "description": "**GET /tables**\n\nEntrada: `sin cuerpo` · Respuesta 200: `AssignedTables`.\n\nConsultar mesas asignadas y carta\n\nMesas ordenadas por código, con sus cuentas y el catálogo."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"tables\": [\n    {\n      \"table\": {\n        \"id\": \"M01\",\n        \"tenantId\": \"empresa-a\",\n        \"branchId\": \"centro\",\n        \"zone\": \"Principal\",\n        \"capacity\": 6,\n        \"status\": \"Libre\",\n        \"waiter\": \"Carlos\"\n      },\n      \"account\": null,\n      \"version\": 1\n    },\n    {\n      \"table\": {\n        \"id\": \"M03\",\n        \"tenantId\": \"empresa-a\",\n        \"branchId\": \"centro\",\n        \"zone\": \"Principal\",\n        \"capacity\": 4,\n        \"status\": \"Libre\",\n        \"waiter\": \"Carlos\"\n      },\n      \"account\": null,\n      \"version\": 1\n    },\n    {\n      \"table\": {\n        \"id\": \"M05\",\n        \"tenantId\": \"empresa-a\",\n        \"branchId\": \"centro\",\n        \"zone\": \"Principal\",\n        \"capacity\": 4,\n        \"status\": \"Libre\",\n        \"waiter\": \"Carlos\"\n      },\n      \"account\": null,\n      \"version\": 1\n    },\n    {\n      \"table\": {\n        \"id\": \"M07\",\n        \"tenantId\": \"empresa-a\",\n        \"branchId\": \"centro\",\n        \"zone\": \"Terraza\",\n        \"capacity\": 6,\n        \"status\": \"Libre\",\n        \"waiter\": \"Carlos\"\n      },\n      \"account\": null,\n      \"version\": 1\n    },\n    {\n      \"table\": {\n        \"id\": \"M09\",\n        \"tenantId\": \"empresa-a\",\n        \"branchId\": \"centro\",\n        \"zone\": \"Terraza\",\n        \"capacity\": 4,\n        \"status\": \"Libre\",\n        \"waiter\": \"Carlos\"\n      },\n      \"account\": null,\n      \"version\": 1\n    },\n    {\n      \"table\": {\n        \"id\": \"M11\",\n        \"tenantId\": \"empresa-a\",\n        \"branchId\": \"centro\",\n        \"zone\": \"VIP\",\n        \"capacity\": 4,\n        \"status\": \"Libre\",\n        \"waiter\": \"Carlos\"\n      },\n      \"account\": null,\n      \"version\": 1\n    },\n    {\n      \"table\": {\n        \"id\": \"M13\",\n        \"tenantId\": \"empresa-a\",\n        \"branchId\": \"centro\",\n        \"zone\": \"VIP\",\n        \"capacity\": 6,\n        \"status\": \"Libre\",\n        \"waiter\": \"Carlos\"\n      },\n      \"account\": null,\n      \"version\": 1\n    },\n    {\n      \"table\": {\n        \"id\": \"M15\",\n        \"tenantId\": \"empresa-a\",\n        \"branchId\": \"centro\",\n        \"zone\": \"VIP\",\n        \"capacity\": 4,\n        \"status\": \"Libre\",\n        \"waiter\": \"Carlos\"\n      },\n      \"account\": null,\n      \"version\": 1\n    },\n    {\n      \"table\": {\n        \"id\": \"M17\",\n        \"tenantId\": \"empresa-a\",\n        \"branchId\": \"centro\",\n        \"zone\": \"Barra\",\n        \"capacity\": 4,\n        \"status\": \"Libre\",\n        \"waiter\": \"Carlos\"\n      },\n      \"account\": null,\n      \"version\": 1\n    },\n    {\n      \"table\": {\n        \"id\": \"M19\",\n        \"tenantId\": \"empresa-a\",\n        \"branchId\": \"centro\",\n        \"zone\": \"Barra\",\n        \"capacity\": 6,\n        \"status\": \"Libre\",\n        \"waiter\": \"Carlos\"\n      },\n      \"account\": null,\n      \"version\": 1\n    }\n  ],\n  \"products\": [\n    {\n      \"id\": \"burger\",\n      \"name\": \"Hamburguesa de la casa\",\n      \"description\": \"Carne a la parrilla, cheddar y nuestra salsa especial.\",\n      \"category\": \"Hamburguesas\",\n      \"price\": 2500,\n      \"station\": \"Cocina\",\n      \"available\": true,\n      \"variants\": [\n        \"Término medio\",\n        \"Bien cocida\"\n      ],\n      \"image\": \"burger\"\n    },\n    {\n      \"id\": \"wings\",\n      \"name\": \"Alitas BBQ\",\n      \"description\": \"Crujientes, bañadas en BBQ. Acompañadas de papas.\",\n      \"category\": \"Para compartir\",\n      \"price\": 2800,\n      \"station\": \"Cocina\",\n      \"available\": true,\n      \"image\": \"wings\"\n    },\n    {\n      \"id\": \"fries\",\n      \"name\": \"Papas de la casa\",\n      \"description\": \"Papas doradas con hierbas y salsa de ajo.\",\n      \"category\": \"Para compartir\",\n      \"price\": 1600,\n      \"station\": \"Cocina\",\n      \"available\": true,\n      \"image\": \"fries\"\n    },\n    {\n      \"id\": \"pisco\",\n      \"name\": \"Pisco Sour\",\n      \"description\": \"Pisco, limón fresco y el balance perfecto.\",\n      \"category\": \"Cócteles\",\n      \"price\": 2200,\n      \"station\": \"Barra\",\n      \"available\": true,\n      \"image\": \"pisco\"\n    },\n    {\n      \"id\": \"beer\",\n      \"name\": \"Cerveza artesanal\",\n      \"description\": \"Golden ale · refrescante y ligera · 330 ml.\",\n      \"category\": \"Bebidas\",\n      \"price\": 1200,\n      \"station\": \"Barra\",\n      \"available\": true,\n      \"image\": \"beer\"\n    },\n    {\n      \"id\": \"lemon\",\n      \"name\": \"Limonada de hierbabuena\",\n      \"description\": \"Limón fresco, hierbabuena y hielo.\",\n      \"category\": \"Bebidas\",\n      \"price\": 1000,\n      \"station\": \"Barra\",\n      \"available\": true,\n      \"image\": \"lemon\"\n    },\n    {\n      \"id\": \"steak\",\n      \"name\": \"Lomo saltado\",\n      \"description\": \"El clásico de siempre, salteado al wok.\",\n      \"category\": \"Fondos\",\n      \"price\": 3800,\n      \"station\": \"Cocina\",\n      \"available\": false,\n      \"image\": \"steak\"\n    }\n  ]\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Errores de acceso y validación",
+      "item": [
+        {
+          "name": "Sin token · 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/tables",
+            "description": "**GET /tables**\n\nEntrada: `sin cuerpo` · Respuesta 401: `Error`.\n\nConsultar mesas asignadas y carta\n\nSesión ausente o inválida.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "if (pm.response.code !== 401) return;",
+                  "const schema = { definitions: JSON.parse(pm.collectionVariables.get(\"schemas\")), $ref: \"#/definitions/Error\" };",
+                  "pm.test(\"Contrato Error\", () => pm.response.to.have.jsonSchema(schema));",
+                  "pm.test(\"Error HTTP coherente\", () => pm.expect(pm.response.json().statusCode).to.equal(401));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "401 · Sin token · 401",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/tables",
+                "description": "**GET /tables**\n\nEntrada: `sin cuerpo` · Respuesta 401: `Error`.\n\nConsultar mesas asignadas y carta\n\nSesión ausente o inválida.",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"Vuelve a iniciar sesión.\",\n  \"error\": \"Unauthorized\",\n  \"statusCode\": 401\n}"
+            }
+          ]
+        },
+        {
+          "name": "Mesa inexistente · 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/tables/M99",
+            "description": "**GET /tables/{id}**\n\nEntrada: `sin cuerpo` · Respuesta 404: `Error`.\n\nConsulta la versión actual. Para iniciar el recorrido usa una mesa libre.\n\nMesa inexistente o ajena al mozo."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "if (pm.response.code !== 404) return;",
+                  "const schema = { definitions: JSON.parse(pm.collectionVariables.get(\"schemas\")), $ref: \"#/definitions/Error\" };",
+                  "pm.test(\"Contrato Error\", () => pm.response.to.have.jsonSchema(schema));",
+                  "pm.test(\"Error HTTP coherente\", () => pm.expect(pm.response.json().statusCode).to.equal(404));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "404 · Mesa inexistente · 404",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/tables/M99",
+                "description": "**GET /tables/{id}**\n\nEntrada: `sin cuerpo` · Respuesta 404: `Error`.\n\nConsulta la versión actual. Para iniciar el recorrido usa una mesa libre.\n\nMesa inexistente o ajena al mozo."
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"Mesa no asignada.\",\n  \"error\": \"Not Found\",\n  \"statusCode\": 404\n}"
+            }
+          ]
+        },
+        {
+          "name": "Cantidad fuera de rango · 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/tables/{{tableId}}/order",
+            "description": "**POST /tables/{id}/order**\n\nEntrada: `OrderRequest` · Respuesta 400: `Error`.\n\nAgregar alitas a una mesa libre\n\nJSON o datos inválidos.\n\nPrueba negativa: quantity excede 99.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1,\n  \"action\": {\n    \"kind\": \"add\",\n    \"productId\": \"wings\",\n    \"quantity\": 100,\n    \"variant\": \"\",\n    \"extra\": false,\n    \"note\": \"\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "if (pm.response.code !== 400) return;",
+                  "const schema = { definitions: JSON.parse(pm.collectionVariables.get(\"schemas\")), $ref: \"#/definitions/Error\" };",
+                  "pm.test(\"Contrato Error\", () => pm.response.to.have.jsonSchema(schema));",
+                  "pm.test(\"Error HTTP coherente\", () => pm.expect(pm.response.json().statusCode).to.equal(400));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "400 · Cantidad fuera de rango · 400",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/tables/{{tableId}}/order",
+                "description": "**POST /tables/{id}/order**\n\nEntrada: `OrderRequest` · Respuesta 400: `Error`.\n\nAgregar alitas a una mesa libre\n\nJSON o datos inválidos.\n\nPrueba negativa: quantity excede 99.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1,\n  \"action\": {\n    \"kind\": \"add\",\n    \"productId\": \"wings\",\n    \"quantity\": 100,\n    \"variant\": \"\",\n    \"extra\": false,\n    \"note\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"statusCode\": 400,\n  \"message\": \"Revisa los datos del pedido. La cantidad debe estar entre 1 y 99.\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Pedido y precuenta",
+      "item": [
+        {
+          "name": "Consultar mesa del pedido",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/tables/{{tableId}}",
+            "description": "**GET /tables/{id}**\n\nEntrada: `sin cuerpo` · Respuesta 200: `TableState`.\n\nConsulta la versión actual. Para iniciar el recorrido usa una mesa libre.\n\nEstado vigente de la mesa."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"version\", \"\");",
+                  "pm.collectionVariables.set(\"lineId\", \"\");",
+                  "pm.collectionVariables.set(\"activeTable\", \"\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) return;",
+                  "const schema = { definitions: JSON.parse(pm.collectionVariables.get(\"schemas\")), $ref: \"#/definitions/TableState\" };",
+                  "pm.test(\"Contrato TableState\", () => pm.response.to.have.jsonSchema(schema));",
+                  "const state = pm.response.json();",
+                  "pm.collectionVariables.set(\"version\", String(state.version));",
+                  "if (state.table.status === \"Libre\" && state.account === null) pm.collectionVariables.set(\"activeTable\", state.table.id);",
+                  "pm.test(\"Mesa Libre\", () => pm.expect(state.table.status).to.equal(\"Libre\"));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 · Consultar mesa del pedido",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/tables/{{tableId}}",
+                "description": "**GET /tables/{id}**\n\nEntrada: `sin cuerpo` · Respuesta 200: `TableState`.\n\nConsulta la versión actual. Para iniciar el recorrido usa una mesa libre.\n\nEstado vigente de la mesa."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"table\": {\n    \"id\": \"M01\",\n    \"tenantId\": \"empresa-a\",\n    \"branchId\": \"centro\",\n    \"zone\": \"Principal\",\n    \"capacity\": 6,\n    \"status\": \"Libre\",\n    \"waiter\": \"Carlos\"\n  },\n  \"account\": null,\n  \"version\": 1\n}"
+            }
+          ]
+        },
+        {
+          "name": "Agregar dos alitas",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/tables/{{tableId}}/order",
+            "description": "**POST /tables/{id}/order**\n\nEntrada: `OrderRequest` · Respuesta 200: `TableState`.\n\nAgregar alitas a una mesa libre\n\nEstado actualizado con la nueva versión.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{version}},\n  \"action\": {\n    \"kind\": \"add\",\n    \"productId\": \"wings\",\n    \"quantity\": 2,\n    \"variant\": \"\",\n    \"extra\": false,\n    \"note\": \"\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const vars = pm.collectionVariables;",
+                  "if (vars.get(\"activeTable\") !== pm.variables.get(\"tableId\") || !vars.get(\"version\")) {",
+                  "  console.warn(\"Selecciona una mesa libre y consulta su estado antes de empezar.\");",
+                  "  pm.execution.skipRequest();",
+                  "}",
+                  "if (vars.get(\"lineId\")) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) return;",
+                  "const schema = { definitions: JSON.parse(pm.collectionVariables.get(\"schemas\")), $ref: \"#/definitions/TableState\" };",
+                  "pm.test(\"Contrato TableState\", () => pm.response.to.have.jsonSchema(schema));",
+                  "const state = pm.response.json();",
+                  "pm.test(\"Versión incrementada\", () => pm.expect(state.version).to.equal(Number(pm.collectionVariables.get(\"version\")) + 1));",
+                  "pm.collectionVariables.set(\"version\", String(state.version));",
+                  "pm.test(\"Mesa Ocupada\", () => pm.expect(state.table.status).to.equal(\"Ocupada\"));",
+                  "pm.collectionVariables.set(\"lineId\", state.account.draft.at(-1).id);"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 · Agregar dos alitas",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/tables/{{tableId}}/order",
+                "description": "**POST /tables/{id}/order**\n\nEntrada: `OrderRequest` · Respuesta 200: `TableState`.\n\nAgregar alitas a una mesa libre\n\nEstado actualizado con la nueva versión.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1,\n  \"action\": {\n    \"kind\": \"add\",\n    \"productId\": \"wings\",\n    \"quantity\": 2,\n    \"variant\": \"\",\n    \"extra\": false,\n    \"note\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"table\": {\n    \"id\": \"M01\",\n    \"tenantId\": \"empresa-a\",\n    \"branchId\": \"centro\",\n    \"zone\": \"Principal\",\n    \"capacity\": 6,\n    \"status\": \"Ocupada\",\n    \"waiter\": \"Carlos\"\n  },\n  \"account\": {\n    \"tableId\": \"M01\",\n    \"draft\": [\n      {\n        \"id\": \"04bc067f-62f4-4fbb-b5c3-4718d7008780\",\n        \"productId\": \"wings\",\n        \"name\": \"Alitas BBQ\",\n        \"quantity\": 2,\n        \"price\": 2800,\n        \"configuration\": \"\",\n        \"note\": \"\",\n        \"station\": \"Cocina\"\n      }\n    ],\n    \"rounds\": [],\n    \"status\": \"Abierta\",\n    \"history\": [\n      \"Pedido iniciado\"\n    ]\n  },\n  \"version\": 2\n}"
+            }
+          ]
+        },
+        {
+          "name": "Editar la línea del borrador",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/tables/{{tableId}}/order",
+            "description": "**POST /tables/{id}/order**\n\nEntrada: `OrderRequest` · Respuesta 200: `TableState`.\n\nEditar una línea del borrador\n\nEstado actualizado con la nueva versión.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{version}},\n  \"action\": {\n    \"kind\": \"add\",\n    \"productId\": \"wings\",\n    \"quantity\": 2,\n    \"variant\": \"\",\n    \"extra\": false,\n    \"note\": \"Sin salsa\",\n    \"editId\": \"{{lineId}}\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const vars = pm.collectionVariables;",
+                  "if (vars.get(\"activeTable\") !== pm.variables.get(\"tableId\") || !vars.get(\"version\")) {",
+                  "  console.warn(\"Selecciona una mesa libre y consulta su estado antes de empezar.\");",
+                  "  pm.execution.skipRequest();",
+                  "}",
+                  "if (!vars.get(\"lineId\")) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) return;",
+                  "const schema = { definitions: JSON.parse(pm.collectionVariables.get(\"schemas\")), $ref: \"#/definitions/TableState\" };",
+                  "pm.test(\"Contrato TableState\", () => pm.response.to.have.jsonSchema(schema));",
+                  "const state = pm.response.json();",
+                  "pm.test(\"Versión incrementada\", () => pm.expect(state.version).to.equal(Number(pm.collectionVariables.get(\"version\")) + 1));",
+                  "pm.collectionVariables.set(\"version\", String(state.version));",
+                  "pm.test(\"Mesa Ocupada\", () => pm.expect(state.table.status).to.equal(\"Ocupada\"));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 · Editar la línea del borrador",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/tables/{{tableId}}/order",
+                "description": "**POST /tables/{id}/order**\n\nEntrada: `OrderRequest` · Respuesta 200: `TableState`.\n\nEditar una línea del borrador\n\nEstado actualizado con la nueva versión.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 2,\n  \"action\": {\n    \"kind\": \"add\",\n    \"productId\": \"wings\",\n    \"quantity\": 2,\n    \"variant\": \"\",\n    \"extra\": false,\n    \"note\": \"Sin salsa\",\n    \"editId\": \"04bc067f-62f4-4fbb-b5c3-4718d7008780\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"table\": {\n    \"id\": \"M01\",\n    \"tenantId\": \"empresa-a\",\n    \"branchId\": \"centro\",\n    \"zone\": \"Principal\",\n    \"capacity\": 6,\n    \"status\": \"Ocupada\",\n    \"waiter\": \"Carlos\"\n  },\n  \"account\": {\n    \"tableId\": \"M01\",\n    \"draft\": [\n      {\n        \"id\": \"04bc067f-62f4-4fbb-b5c3-4718d7008780\",\n        \"productId\": \"wings\",\n        \"name\": \"Alitas BBQ\",\n        \"quantity\": 2,\n        \"price\": 2800,\n        \"configuration\": \"\",\n        \"note\": \"Sin salsa\",\n        \"station\": \"Cocina\"\n      }\n    ],\n    \"rounds\": [],\n    \"status\": \"Abierta\",\n    \"history\": [\n      \"Pedido iniciado\"\n    ]\n  },\n  \"version\": 3\n}"
+            }
+          ]
+        },
+        {
+          "name": "Restar una unidad",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/tables/{{tableId}}/order",
+            "description": "**POST /tables/{id}/order**\n\nEntrada: `OrderRequest` · Respuesta 200: `TableState`.\n\nRestar una unidad\n\nEstado actualizado con la nueva versión.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{version}},\n  \"action\": {\n    \"kind\": \"quantity\",\n    \"lineId\": \"{{lineId}}\",\n    \"delta\": -1\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const vars = pm.collectionVariables;",
+                  "if (vars.get(\"activeTable\") !== pm.variables.get(\"tableId\") || !vars.get(\"version\")) {",
+                  "  console.warn(\"Selecciona una mesa libre y consulta su estado antes de empezar.\");",
+                  "  pm.execution.skipRequest();",
+                  "}",
+                  "if (!vars.get(\"lineId\")) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) return;",
+                  "const schema = { definitions: JSON.parse(pm.collectionVariables.get(\"schemas\")), $ref: \"#/definitions/TableState\" };",
+                  "pm.test(\"Contrato TableState\", () => pm.response.to.have.jsonSchema(schema));",
+                  "const state = pm.response.json();",
+                  "pm.test(\"Versión incrementada\", () => pm.expect(state.version).to.equal(Number(pm.collectionVariables.get(\"version\")) + 1));",
+                  "pm.collectionVariables.set(\"version\", String(state.version));",
+                  "pm.test(\"Mesa Ocupada\", () => pm.expect(state.table.status).to.equal(\"Ocupada\"));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 · Restar una unidad",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/tables/{{tableId}}/order",
+                "description": "**POST /tables/{id}/order**\n\nEntrada: `OrderRequest` · Respuesta 200: `TableState`.\n\nRestar una unidad\n\nEstado actualizado con la nueva versión.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 3,\n  \"action\": {\n    \"kind\": \"quantity\",\n    \"lineId\": \"04bc067f-62f4-4fbb-b5c3-4718d7008780\",\n    \"delta\": -1\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"table\": {\n    \"id\": \"M01\",\n    \"tenantId\": \"empresa-a\",\n    \"branchId\": \"centro\",\n    \"zone\": \"Principal\",\n    \"capacity\": 6,\n    \"status\": \"Ocupada\",\n    \"waiter\": \"Carlos\"\n  },\n  \"account\": {\n    \"tableId\": \"M01\",\n    \"draft\": [\n      {\n        \"id\": \"04bc067f-62f4-4fbb-b5c3-4718d7008780\",\n        \"productId\": \"wings\",\n        \"name\": \"Alitas BBQ\",\n        \"quantity\": 1,\n        \"price\": 2800,\n        \"configuration\": \"\",\n        \"note\": \"Sin salsa\",\n        \"station\": \"Cocina\"\n      }\n    ],\n    \"rounds\": [],\n    \"status\": \"Abierta\",\n    \"history\": [\n      \"Pedido iniciado\"\n    ]\n  },\n  \"version\": 4\n}"
+            }
+          ]
+        },
+        {
+          "name": "Confirmar comanda",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/tables/{{tableId}}/order",
+            "description": "**POST /tables/{id}/order**\n\nEntrada: `OrderRequest` · Respuesta 200: `TableState`.\n\nRegistrar la comanda\n\nEstado actualizado con la nueva versión.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{version}},\n  \"action\": {\n    \"kind\": \"confirm\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const vars = pm.collectionVariables;",
+                  "if (vars.get(\"activeTable\") !== pm.variables.get(\"tableId\") || !vars.get(\"version\")) {",
+                  "  console.warn(\"Selecciona una mesa libre y consulta su estado antes de empezar.\");",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) return;",
+                  "const schema = { definitions: JSON.parse(pm.collectionVariables.get(\"schemas\")), $ref: \"#/definitions/TableState\" };",
+                  "pm.test(\"Contrato TableState\", () => pm.response.to.have.jsonSchema(schema));",
+                  "const state = pm.response.json();",
+                  "pm.test(\"Versión incrementada\", () => pm.expect(state.version).to.equal(Number(pm.collectionVariables.get(\"version\")) + 1));",
+                  "pm.collectionVariables.set(\"version\", String(state.version));",
+                  "pm.test(\"Mesa Ocupada\", () => pm.expect(state.table.status).to.equal(\"Ocupada\"));",
+                  "pm.test(\"Comanda registrada\", () => pm.expect(state.account.rounds).to.have.lengthOf(1));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 · Confirmar comanda",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/tables/{{tableId}}/order",
+                "description": "**POST /tables/{id}/order**\n\nEntrada: `OrderRequest` · Respuesta 200: `TableState`.\n\nRegistrar la comanda\n\nEstado actualizado con la nueva versión.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 4,\n  \"action\": {\n    \"kind\": \"confirm\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"table\": {\n    \"id\": \"M01\",\n    \"tenantId\": \"empresa-a\",\n    \"branchId\": \"centro\",\n    \"zone\": \"Principal\",\n    \"capacity\": 6,\n    \"status\": \"Ocupada\",\n    \"waiter\": \"Carlos\"\n  },\n  \"account\": {\n    \"tableId\": \"M01\",\n    \"draft\": [],\n    \"rounds\": [\n      {\n        \"id\": \"6326ec08-69f5-46c8-b860-36cffffe89c8\",\n        \"lines\": [\n          {\n            \"id\": \"04bc067f-62f4-4fbb-b5c3-4718d7008780\",\n            \"productId\": \"wings\",\n            \"name\": \"Alitas BBQ\",\n            \"quantity\": 1,\n            \"price\": 2800,\n            \"configuration\": \"\",\n            \"note\": \"Sin salsa\",\n            \"station\": \"Cocina\"\n          }\n        ],\n        \"time\": \"07:46 p. m.\",\n        \"jobs\": [\n          {\n            \"id\": \"bdf52fab-9b26-4ff1-b69c-5e11ca5e49da\",\n            \"station\": \"Cocina\",\n            \"status\": \"Enviada (simulada)\",\n            \"copy\": false\n          }\n        ]\n      }\n    ],\n    \"status\": \"Abierta\",\n    \"history\": [\n      \"Pedido iniciado\",\n      \"Comanda registrada\"\n    ]\n  },\n  \"version\": 5\n}"
+            }
+          ]
+        },
+        {
+          "name": "Versión obsoleta · 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/tables/{{tableId}}/order",
+            "description": "**POST /tables/{id}/order**\n\nEntrada: `OrderRequest` · Respuesta 409: `Error`.\n\nRegistrar la comanda\n\nMesa inexistente o sin asignación, versión desactualizada, producto no disponible o acción incompatible con el estado de la cuenta.\n\nSe repite la confirmación con una versión anterior. La ronda original debe conservarse.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1,\n  \"action\": {\n    \"kind\": \"confirm\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const vars = pm.collectionVariables;",
+                  "if (vars.get(\"activeTable\") !== pm.variables.get(\"tableId\") || !vars.get(\"version\")) {",
+                  "  console.warn(\"Selecciona una mesa libre y consulta su estado antes de empezar.\");",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "if (pm.response.code !== 409) return;",
+                  "const schema = { definitions: JSON.parse(pm.collectionVariables.get(\"schemas\")), $ref: \"#/definitions/Error\" };",
+                  "pm.test(\"Contrato Error\", () => pm.response.to.have.jsonSchema(schema));",
+                  "pm.test(\"Error HTTP coherente\", () => pm.expect(pm.response.json().statusCode).to.equal(409));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "409 · Versión obsoleta · 409",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/tables/{{tableId}}/order",
+                "description": "**POST /tables/{id}/order**\n\nEntrada: `OrderRequest` · Respuesta 409: `Error`.\n\nRegistrar la comanda\n\nMesa inexistente o sin asignación, versión desactualizada, producto no disponible o acción incompatible con el estado de la cuenta.\n\nSe repite la confirmación con una versión anterior. La ronda original debe conservarse.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1,\n  \"action\": {\n    \"kind\": \"confirm\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"statusCode\": 409,\n  \"message\": \"La mesa cambió. Revisa el pedido actualizado.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Solicitar precuenta",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/tables/{{tableId}}/order",
+            "description": "**POST /tables/{id}/order**\n\nEntrada: `OrderRequest` · Respuesta 200: `TableState`.\n\nSolicitar la precuenta\n\nEstado actualizado con la nueva versión.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{version}},\n  \"action\": {\n    \"kind\": \"prebill\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const vars = pm.collectionVariables;",
+                  "if (vars.get(\"activeTable\") !== pm.variables.get(\"tableId\") || !vars.get(\"version\")) {",
+                  "  console.warn(\"Selecciona una mesa libre y consulta su estado antes de empezar.\");",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) return;",
+                  "const schema = { definitions: JSON.parse(pm.collectionVariables.get(\"schemas\")), $ref: \"#/definitions/TableState\" };",
+                  "pm.test(\"Contrato TableState\", () => pm.response.to.have.jsonSchema(schema));",
+                  "const state = pm.response.json();",
+                  "pm.test(\"Versión incrementada\", () => pm.expect(state.version).to.equal(Number(pm.collectionVariables.get(\"version\")) + 1));",
+                  "pm.collectionVariables.set(\"version\", String(state.version));",
+                  "pm.test(\"Mesa Por cobrar\", () => pm.expect(state.table.status).to.equal(\"Por cobrar\"));",
+                  "pm.test(\"Una sola ronda y borrador vacío\", () => { pm.expect(state.account.rounds).to.have.lengthOf(1); pm.expect(state.account.draft).to.be.empty; });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 · Solicitar precuenta",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/tables/{{tableId}}/order",
+                "description": "**POST /tables/{id}/order**\n\nEntrada: `OrderRequest` · Respuesta 200: `TableState`.\n\nSolicitar la precuenta\n\nEstado actualizado con la nueva versión.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 5,\n  \"action\": {\n    \"kind\": \"prebill\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"table\": {\n    \"id\": \"M01\",\n    \"tenantId\": \"empresa-a\",\n    \"branchId\": \"centro\",\n    \"zone\": \"Principal\",\n    \"capacity\": 6,\n    \"status\": \"Por cobrar\",\n    \"waiter\": \"Carlos\"\n  },\n  \"account\": {\n    \"tableId\": \"M01\",\n    \"draft\": [],\n    \"rounds\": [\n      {\n        \"id\": \"6326ec08-69f5-46c8-b860-36cffffe89c8\",\n        \"lines\": [\n          {\n            \"id\": \"04bc067f-62f4-4fbb-b5c3-4718d7008780\",\n            \"productId\": \"wings\",\n            \"name\": \"Alitas BBQ\",\n            \"quantity\": 1,\n            \"price\": 2800,\n            \"configuration\": \"\",\n            \"note\": \"Sin salsa\",\n            \"station\": \"Cocina\"\n          }\n        ],\n        \"time\": \"07:46 p. m.\",\n        \"jobs\": [\n          {\n            \"id\": \"bdf52fab-9b26-4ff1-b69c-5e11ca5e49da\",\n            \"station\": \"Cocina\",\n            \"status\": \"Enviada (simulada)\",\n            \"copy\": false\n          }\n        ]\n      }\n    ],\n    \"status\": \"Por cerrar\",\n    \"history\": [\n      \"Pedido iniciado\",\n      \"Comanda registrada\",\n      \"Precuenta solicitada\"\n    ]\n  },\n  \"version\": 6\n}"
+            }
+          ]
+        },
+        {
+          "name": "Reabrir atención",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/tables/{{tableId}}/order",
+            "description": "**POST /tables/{id}/order**\n\nEntrada: `OrderRequest` · Respuesta 200: `TableState`.\n\nReabrir para otra ronda\n\nEstado actualizado con la nueva versión.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{version}},\n  \"action\": {\n    \"kind\": \"reopen\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const vars = pm.collectionVariables;",
+                  "if (vars.get(\"activeTable\") !== pm.variables.get(\"tableId\") || !vars.get(\"version\")) {",
+                  "  console.warn(\"Selecciona una mesa libre y consulta su estado antes de empezar.\");",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) return;",
+                  "const schema = { definitions: JSON.parse(pm.collectionVariables.get(\"schemas\")), $ref: \"#/definitions/TableState\" };",
+                  "pm.test(\"Contrato TableState\", () => pm.response.to.have.jsonSchema(schema));",
+                  "const state = pm.response.json();",
+                  "pm.test(\"Versión incrementada\", () => pm.expect(state.version).to.equal(Number(pm.collectionVariables.get(\"version\")) + 1));",
+                  "pm.collectionVariables.set(\"version\", String(state.version));",
+                  "pm.test(\"Mesa Ocupada\", () => pm.expect(state.table.status).to.equal(\"Ocupada\"));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 · Reabrir atención",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/tables/{{tableId}}/order",
+                "description": "**POST /tables/{id}/order**\n\nEntrada: `OrderRequest` · Respuesta 200: `TableState`.\n\nReabrir para otra ronda\n\nEstado actualizado con la nueva versión.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 6,\n  \"action\": {\n    \"kind\": \"reopen\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"table\": {\n    \"id\": \"M01\",\n    \"tenantId\": \"empresa-a\",\n    \"branchId\": \"centro\",\n    \"zone\": \"Principal\",\n    \"capacity\": 6,\n    \"status\": \"Ocupada\",\n    \"waiter\": \"Carlos\"\n  },\n  \"account\": {\n    \"tableId\": \"M01\",\n    \"draft\": [],\n    \"rounds\": [\n      {\n        \"id\": \"6326ec08-69f5-46c8-b860-36cffffe89c8\",\n        \"lines\": [\n          {\n            \"id\": \"04bc067f-62f4-4fbb-b5c3-4718d7008780\",\n            \"productId\": \"wings\",\n            \"name\": \"Alitas BBQ\",\n            \"quantity\": 1,\n            \"price\": 2800,\n            \"configuration\": \"\",\n            \"note\": \"Sin salsa\",\n            \"station\": \"Cocina\"\n          }\n        ],\n        \"time\": \"07:46 p. m.\",\n        \"jobs\": [\n          {\n            \"id\": \"bdf52fab-9b26-4ff1-b69c-5e11ca5e49da\",\n            \"station\": \"Cocina\",\n            \"status\": \"Enviada (simulada)\",\n            \"copy\": false\n          }\n        ]\n      }\n    ],\n    \"status\": \"Abierta\",\n    \"history\": [\n      \"Pedido iniciado\",\n      \"Comanda registrada\",\n      \"Precuenta solicitada\",\n      \"Atención reabierta\"\n    ]\n  },\n  \"version\": 7\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Cancelación de atención vacía",
+      "item": [
+        {
+          "name": "Consultar mesa para cancelar",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/tables/{{cancelTableId}}",
+            "description": "**GET /tables/{id}**\n\nEntrada: `sin cuerpo` · Respuesta 200: `TableState`.\n\nConsulta la versión actual. Para iniciar el recorrido usa una mesa libre.\n\nEstado vigente de la mesa."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"cancelVersion\", \"\");",
+                  "pm.collectionVariables.set(\"cancelLineId\", \"\");",
+                  "pm.collectionVariables.set(\"activeCancelTable\", \"\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) return;",
+                  "const schema = { definitions: JSON.parse(pm.collectionVariables.get(\"schemas\")), $ref: \"#/definitions/TableState\" };",
+                  "pm.test(\"Contrato TableState\", () => pm.response.to.have.jsonSchema(schema));",
+                  "const state = pm.response.json();",
+                  "pm.collectionVariables.set(\"cancelVersion\", String(state.version));",
+                  "if (state.table.status === \"Libre\" && state.account === null) pm.collectionVariables.set(\"activeCancelTable\", state.table.id);",
+                  "pm.test(\"Mesa Libre\", () => pm.expect(state.table.status).to.equal(\"Libre\"));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 · Consultar mesa para cancelar",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/tables/{{cancelTableId}}",
+                "description": "**GET /tables/{id}**\n\nEntrada: `sin cuerpo` · Respuesta 200: `TableState`.\n\nConsulta la versión actual. Para iniciar el recorrido usa una mesa libre.\n\nEstado vigente de la mesa."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"table\": {\n    \"id\": \"M03\",\n    \"tenantId\": \"empresa-a\",\n    \"branchId\": \"centro\",\n    \"zone\": \"Principal\",\n    \"capacity\": 4,\n    \"status\": \"Libre\",\n    \"waiter\": \"Carlos\"\n  },\n  \"account\": null,\n  \"version\": 1\n}"
+            }
+          ]
+        },
+        {
+          "name": "Agregar una unidad",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/tables/{{cancelTableId}}/order",
+            "description": "**POST /tables/{id}/order**\n\nEntrada: `OrderRequest` · Respuesta 200: `TableState`.\n\nAgregar alitas a una mesa libre\n\nEstado actualizado con la nueva versión.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{cancelVersion}},\n  \"action\": {\n    \"kind\": \"add\",\n    \"productId\": \"wings\",\n    \"quantity\": 1,\n    \"variant\": \"\",\n    \"extra\": false,\n    \"note\": \"\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const vars = pm.collectionVariables;",
+                  "if (vars.get(\"activeCancelTable\") !== pm.variables.get(\"cancelTableId\") || !vars.get(\"cancelVersion\")) {",
+                  "  console.warn(\"Selecciona una mesa libre y consulta su estado antes de empezar.\");",
+                  "  pm.execution.skipRequest();",
+                  "}",
+                  "if (vars.get(\"cancelLineId\")) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) return;",
+                  "const schema = { definitions: JSON.parse(pm.collectionVariables.get(\"schemas\")), $ref: \"#/definitions/TableState\" };",
+                  "pm.test(\"Contrato TableState\", () => pm.response.to.have.jsonSchema(schema));",
+                  "const state = pm.response.json();",
+                  "pm.test(\"Versión incrementada\", () => pm.expect(state.version).to.equal(Number(pm.collectionVariables.get(\"cancelVersion\")) + 1));",
+                  "pm.collectionVariables.set(\"cancelVersion\", String(state.version));",
+                  "pm.test(\"Mesa Ocupada\", () => pm.expect(state.table.status).to.equal(\"Ocupada\"));",
+                  "pm.collectionVariables.set(\"cancelLineId\", state.account.draft.at(-1).id);"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 · Agregar una unidad",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/tables/{{cancelTableId}}/order",
+                "description": "**POST /tables/{id}/order**\n\nEntrada: `OrderRequest` · Respuesta 200: `TableState`.\n\nAgregar alitas a una mesa libre\n\nEstado actualizado con la nueva versión.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1,\n  \"action\": {\n    \"kind\": \"add\",\n    \"productId\": \"wings\",\n    \"quantity\": 1,\n    \"variant\": \"\",\n    \"extra\": false,\n    \"note\": \"\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"table\": {\n    \"id\": \"M03\",\n    \"tenantId\": \"empresa-a\",\n    \"branchId\": \"centro\",\n    \"zone\": \"Principal\",\n    \"capacity\": 4,\n    \"status\": \"Ocupada\",\n    \"waiter\": \"Carlos\"\n  },\n  \"account\": {\n    \"tableId\": \"M03\",\n    \"draft\": [\n      {\n        \"id\": \"7e8b3cdb-05b5-4174-82c4-48baa7f86f09\",\n        \"productId\": \"wings\",\n        \"name\": \"Alitas BBQ\",\n        \"quantity\": 1,\n        \"price\": 2800,\n        \"configuration\": \"\",\n        \"note\": \"\",\n        \"station\": \"Cocina\"\n      }\n    ],\n    \"rounds\": [],\n    \"status\": \"Abierta\",\n    \"history\": [\n      \"Pedido iniciado\"\n    ]\n  },\n  \"version\": 2\n}"
+            }
+          ]
+        },
+        {
+          "name": "Retirar el último producto",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/tables/{{cancelTableId}}/order",
+            "description": "**POST /tables/{id}/order**\n\nEntrada: `OrderRequest` · Respuesta 200: `TableState`.\n\nRestar una unidad\n\nEstado actualizado con la nueva versión.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{cancelVersion}},\n  \"action\": {\n    \"kind\": \"quantity\",\n    \"lineId\": \"{{cancelLineId}}\",\n    \"delta\": -1\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const vars = pm.collectionVariables;",
+                  "if (vars.get(\"activeCancelTable\") !== pm.variables.get(\"cancelTableId\") || !vars.get(\"cancelVersion\")) {",
+                  "  console.warn(\"Selecciona una mesa libre y consulta su estado antes de empezar.\");",
+                  "  pm.execution.skipRequest();",
+                  "}",
+                  "if (!vars.get(\"cancelLineId\")) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) return;",
+                  "const schema = { definitions: JSON.parse(pm.collectionVariables.get(\"schemas\")), $ref: \"#/definitions/TableState\" };",
+                  "pm.test(\"Contrato TableState\", () => pm.response.to.have.jsonSchema(schema));",
+                  "const state = pm.response.json();",
+                  "pm.test(\"Versión incrementada\", () => pm.expect(state.version).to.equal(Number(pm.collectionVariables.get(\"cancelVersion\")) + 1));",
+                  "pm.collectionVariables.set(\"cancelVersion\", String(state.version));",
+                  "pm.test(\"Mesa Ocupada\", () => pm.expect(state.table.status).to.equal(\"Ocupada\"));",
+                  "pm.test(\"Atención vacía sin liberar\", () => { pm.expect(state.account.draft).to.be.empty; pm.expect(state.account.rounds).to.be.empty; });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 · Retirar el último producto",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/tables/{{cancelTableId}}/order",
+                "description": "**POST /tables/{id}/order**\n\nEntrada: `OrderRequest` · Respuesta 200: `TableState`.\n\nRestar una unidad\n\nEstado actualizado con la nueva versión.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 2,\n  \"action\": {\n    \"kind\": \"quantity\",\n    \"lineId\": \"7e8b3cdb-05b5-4174-82c4-48baa7f86f09\",\n    \"delta\": -1\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"table\": {\n    \"id\": \"M03\",\n    \"tenantId\": \"empresa-a\",\n    \"branchId\": \"centro\",\n    \"zone\": \"Principal\",\n    \"capacity\": 4,\n    \"status\": \"Ocupada\",\n    \"waiter\": \"Carlos\"\n  },\n  \"account\": {\n    \"tableId\": \"M03\",\n    \"draft\": [],\n    \"rounds\": [],\n    \"status\": \"Abierta\",\n    \"history\": [\n      \"Pedido iniciado\"\n    ]\n  },\n  \"version\": 3\n}"
+            }
+          ]
+        },
+        {
+          "name": "Confirmar cancelación",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/tables/{{cancelTableId}}/order",
+            "description": "**POST /tables/{id}/order**\n\nEntrada: `OrderRequest` · Respuesta 200: `TableState`.\n\nCancelar una atención vacía\n\nEstado actualizado con la nueva versión.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{cancelVersion}},\n  \"action\": {\n    \"kind\": \"cancel\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const vars = pm.collectionVariables;",
+                  "if (vars.get(\"activeCancelTable\") !== pm.variables.get(\"cancelTableId\") || !vars.get(\"cancelVersion\")) {",
+                  "  console.warn(\"Selecciona una mesa libre y consulta su estado antes de empezar.\");",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) return;",
+                  "const schema = { definitions: JSON.parse(pm.collectionVariables.get(\"schemas\")), $ref: \"#/definitions/TableState\" };",
+                  "pm.test(\"Contrato TableState\", () => pm.response.to.have.jsonSchema(schema));",
+                  "const state = pm.response.json();",
+                  "pm.test(\"Versión incrementada\", () => pm.expect(state.version).to.equal(Number(pm.collectionVariables.get(\"cancelVersion\")) + 1));",
+                  "pm.collectionVariables.set(\"cancelVersion\", String(state.version));",
+                  "pm.test(\"Mesa Libre\", () => pm.expect(state.table.status).to.equal(\"Libre\"));",
+                  "pm.collectionVariables.set(\"cancelVersion\", \"\");",
+                  "pm.collectionVariables.set(\"cancelLineId\", \"\");",
+                  "pm.collectionVariables.set(\"activeCancelTable\", \"\");",
+                  "pm.test(\"Cuenta cerrada\", () => pm.expect(state.account).to.equal(null));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 · Confirmar cancelación",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/tables/{{cancelTableId}}/order",
+                "description": "**POST /tables/{id}/order**\n\nEntrada: `OrderRequest` · Respuesta 200: `TableState`.\n\nCancelar una atención vacía\n\nEstado actualizado con la nueva versión.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 3,\n  \"action\": {\n    \"kind\": \"cancel\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"table\": {\n    \"id\": \"M03\",\n    \"tenantId\": \"empresa-a\",\n    \"branchId\": \"centro\",\n    \"zone\": \"Principal\",\n    \"capacity\": 4,\n    \"status\": \"Libre\",\n    \"waiter\": \"Carlos\"\n  },\n  \"account\": null,\n  \"version\": 4\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Cerrar sesión",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/logout",
+        "description": "**POST /logout**\n\nEntrada: `sin cuerpo` · Respuesta 204: `void`.\n\nCerrar sesión\n\nSin contenido."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+              "if (pm.response.code !== 204) return;",
+              "pm.collectionVariables.set(\"token\", \"\");",
+              "pm.collectionVariables.set(\"version\", \"\");",
+              "pm.collectionVariables.set(\"lineId\", \"\");",
+              "pm.collectionVariables.set(\"cancelVersion\", \"\");",
+              "pm.collectionVariables.set(\"cancelLineId\", \"\");",
+              "pm.collectionVariables.set(\"activeTable\", \"\");",
+              "pm.collectionVariables.set(\"activeCancelTable\", \"\");",
+              "pm.test(\"Respuesta vacía\", () => pm.expect(pm.response.text()).to.equal(\"\"));"
+            ]
+          }
+        }
+      ],
+      "response": [
+        {
+          "name": "204 · Cerrar sesión",
+          "originalRequest": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/logout",
+            "description": "**POST /logout**\n\nEntrada: `sin cuerpo` · Respuesta 204: `void`.\n\nCerrar sesión\n\nSin contenido."
+          },
+          "status": "No Content",
+          "code": 204,
+          "_postman_previewlanguage": "json",
+          "header": [],
+          "cookie": [],
+          "body": ""
+        }
+      ]
+    }
+  ]
+}

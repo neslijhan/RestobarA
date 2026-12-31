@@ -1,0 +1,608 @@
+openapi: 3.0.3
+info:
+  title: RESTOBAR · API del mozo
+  version: 0.1.0
+  description: >-
+    API local de demostración hasta la precuenta. Inicia sesión y copia el token en Authorize. Usa
+    la versión devuelta por la última consulta o acción. Los ejemplos de edición y cantidad
+    requieren el ID real de la línea. La impresión se simula.
+servers:
+  - url: http://127.0.0.1:3000/api/v1
+    description: NestJS local
+tags:
+  - name: Sesión
+  - name: Mesas
+  - name: Pedidos
+security:
+  - bearerAuth: []
+paths:
+  /session:
+    post:
+      operationId: login
+      tags:
+        - Sesión
+      summary: Iniciar sesión
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Login'
+            examples:
+              carlos:
+                value:
+                  company: empresa-a
+                  username: carlos
+                  password: demo
+              andrea:
+                value:
+                  company: empresa-a
+                  username: andrea
+                  password: demo
+      responses:
+        '200':
+          description: Sesión iniciada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '400':
+          description: JSON inválido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Empresa, usuario o contraseña incorrectos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /logout:
+    post:
+      operationId: logout
+      tags:
+        - Sesión
+      summary: Cerrar sesión
+      description: Invalida el token indicado si existe. Devuelve 204 incluso si ya expiró.
+      security:
+        - bearerAuth: []
+        - {}
+      responses:
+        '204':
+          description: Sin contenido.
+  /tables:
+    get:
+      operationId: listTables
+      tags:
+        - Mesas
+      summary: Consultar mesas asignadas y carta
+      responses:
+        '200':
+          description: Mesas ordenadas por código, con sus cuentas y el catálogo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssignedTables'
+        '401':
+          description: Sesión ausente o inválida.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /tables/{id}:
+    get:
+      operationId: getTable
+      tags:
+        - Mesas
+      summary: Consultar el estado de una mesa
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Código de mesa asignada al mozo. Carlos atiende las impares y Andrea las pares.
+          schema:
+            type: string
+          example: M01
+      responses:
+        '200':
+          description: Estado vigente de la mesa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TableState'
+        '401':
+          description: Sesión ausente o inválida.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Mesa inexistente o ajena al mozo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /tables/{id}/order:
+    post:
+      operationId: submitOrder
+      tags:
+        - Pedidos
+      summary: Ejecutar una acción sobre el pedido
+      description: >-
+        add inicia la atención al guardar el primer producto. quantity cambia una unidad. confirm
+        registra una ronda del borrador. prebill requiere una ronda enviada y borrador vacío. reopen
+        devuelve la mesa a Ocupada. cancel exige confirmación del mozo, borrador vacío y ninguna
+        ronda enviada. Ante un conflicto de versión, volver a consultar la mesa.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Código de mesa asignada al mozo. Carlos atiende las impares y Andrea las pares.
+          schema:
+            type: string
+          example: M01
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderRequest'
+            examples:
+              add:
+                summary: Agregar alitas a una mesa libre
+                value:
+                  version: 1
+                  action:
+                    kind: add
+                    productId: wings
+                    quantity: 2
+                    variant: ''
+                    extra: false
+                    note: ''
+              edit:
+                summary: Editar una línea del borrador
+                value:
+                  version: 2
+                  action:
+                    kind: add
+                    productId: wings
+                    quantity: 2
+                    variant: ''
+                    extra: false
+                    note: Sin salsa
+                    editId: 123e4567-e89b-42d3-a456-426614174000
+              quantity:
+                summary: Restar una unidad
+                value:
+                  version: 2
+                  action:
+                    kind: quantity
+                    lineId: 123e4567-e89b-42d3-a456-426614174000
+                    delta: -1
+              confirm:
+                summary: Registrar la comanda
+                value:
+                  version: 2
+                  action:
+                    kind: confirm
+              prebill:
+                summary: Solicitar la precuenta
+                value:
+                  version: 3
+                  action:
+                    kind: prebill
+              reopen:
+                summary: Reabrir para otra ronda
+                value:
+                  version: 4
+                  action:
+                    kind: reopen
+              cancel:
+                summary: Cancelar una atención vacía
+                value:
+                  version: 3
+                  action:
+                    kind: cancel
+      responses:
+        '200':
+          description: Estado actualizado con la nueva versión.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TableState'
+        '400':
+          description: JSON o datos inválidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Sesión ausente o inválida.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: >-
+            Mesa inexistente o sin asignación, versión desactualizada, producto no disponible o
+            acción incompatible con el estado de la cuenta.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: UUID
+      description: Token recibido de POST /session.
+  schemas:
+    Login:
+      type: object
+      additionalProperties: false
+      properties:
+        company:
+          type: string
+          enum:
+            - empresa-a
+        username:
+          type: string
+          enum:
+            - carlos
+            - andrea
+        password:
+          type: string
+          enum:
+            - demo
+          format: password
+      required:
+        - company
+        - username
+        - password
+    Session:
+      type: object
+      additionalProperties: false
+      properties:
+        token:
+          type: string
+          format: uuid
+          description: Token de sesión en memoria. Caduca al reiniciar el servidor o cerrar sesión.
+        name:
+          type: string
+          enum:
+            - Carlos
+            - Andrea
+      required:
+        - token
+        - name
+    Table:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          example: M01
+        tenantId:
+          type: string
+          enum:
+            - empresa-a
+        branchId:
+          type: string
+          enum:
+            - centro
+        zone:
+          type: string
+          enum:
+            - Principal
+            - Terraza
+            - VIP
+            - Barra
+        capacity:
+          type: integer
+          minimum: 1
+        status:
+          type: string
+          enum:
+            - Libre
+            - Ocupada
+            - Por cobrar
+        waiter:
+          type: string
+          enum:
+            - Carlos
+            - Andrea
+      required:
+        - id
+        - tenantId
+        - branchId
+        - zone
+        - capacity
+        - status
+        - waiter
+    Product:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        category:
+          type: string
+        price:
+          type: integer
+          minimum: 0
+          description: Precio unitario en céntimos de sol (PEN).
+        station:
+          type: string
+          enum:
+            - Cocina
+            - Barra
+        available:
+          type: boolean
+        variants:
+          type: array
+          items:
+            type: string
+        image:
+          type: string
+      required:
+        - id
+        - name
+        - description
+        - category
+        - price
+        - station
+        - available
+    Line:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        productId:
+          type: string
+        name:
+          type: string
+        price:
+          type: integer
+          minimum: 0
+          description: Precio unitario en céntimos de sol (PEN).
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 99
+        configuration:
+          type: string
+        note:
+          type: string
+        station:
+          type: string
+          enum:
+            - Cocina
+            - Barra
+      required:
+        - id
+        - productId
+        - name
+        - price
+        - quantity
+        - configuration
+        - note
+        - station
+    PrintJob:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        station:
+          type: string
+          enum:
+            - Cocina
+            - Barra
+        status:
+          type: string
+          enum:
+            - Enviada (simulada)
+        copy:
+          type: boolean
+          enum:
+            - false
+      required:
+        - id
+        - station
+        - status
+        - copy
+    Round:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/Line'
+        jobs:
+          type: array
+          items:
+            $ref: '#/components/schemas/PrintJob'
+        time:
+          type: string
+          description: Hora local formateada en es-PE.
+      required:
+        - id
+        - lines
+        - jobs
+        - time
+    Account:
+      type: object
+      additionalProperties: false
+      properties:
+        tableId:
+          type: string
+        draft:
+          type: array
+          items:
+            $ref: '#/components/schemas/Line'
+        rounds:
+          type: array
+          items:
+            $ref: '#/components/schemas/Round'
+        status:
+          type: string
+          enum:
+            - Abierta
+            - Por cerrar
+        history:
+          type: array
+          items:
+            type: string
+      required:
+        - tableId
+        - draft
+        - rounds
+        - status
+        - history
+      nullable: true
+      description: Null cuando la mesa está Libre.
+    TableState:
+      type: object
+      additionalProperties: false
+      properties:
+        table:
+          $ref: '#/components/schemas/Table'
+        version:
+          type: integer
+          minimum: 1
+          description: Versión vigente. Cada acción aceptada incrementa la versión en uno.
+        account:
+          $ref: '#/components/schemas/Account'
+      required:
+        - table
+        - version
+        - account
+    AssignedTables:
+      type: object
+      additionalProperties: false
+      properties:
+        tables:
+          type: array
+          items:
+            $ref: '#/components/schemas/TableState'
+        products:
+          type: array
+          items:
+            $ref: '#/components/schemas/Product'
+      required:
+        - tables
+        - products
+    Add:
+      type: object
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum:
+            - add
+        productId:
+          type: string
+          minLength: 1
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 99
+        variant:
+          type: string
+          maxLength: 80
+          description: >-
+            Elegir una variante del catálogo o enviar una cadena vacía si el producto no tiene
+            variantes.
+        extra:
+          type: boolean
+          description: Extra de queso por 400 céntimos, solo en productos con variantes.
+        note:
+          type: string
+          maxLength: 240
+        editId:
+          type: string
+          format: uuid
+          description: ID de la línea del borrador que se sustituirá. Omitir para agregar.
+      required:
+        - kind
+        - productId
+        - quantity
+        - variant
+        - extra
+        - note
+    Quantity:
+      type: object
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum:
+            - quantity
+        lineId:
+          type: string
+          format: uuid
+        delta:
+          type: integer
+          enum:
+            - -1
+            - 1
+          description: Al llegar a cero se retira la línea del borrador.
+      required:
+        - kind
+        - lineId
+        - delta
+    SimpleAction:
+      type: object
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum:
+            - confirm
+            - prebill
+            - reopen
+            - cancel
+      required:
+        - kind
+    OrderRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        action:
+          oneOf:
+            - $ref: '#/components/schemas/Add'
+            - $ref: '#/components/schemas/Quantity'
+            - $ref: '#/components/schemas/SimpleAction'
+      required:
+        - version
+        - action
+    Error:
+      type: object
+      additionalProperties: false
+      properties:
+        statusCode:
+          type: integer
+        message:
+          type: string
+        error:
+          type: string
+      required:
+        - statusCode
+        - message
